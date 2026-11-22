@@ -1,0 +1,55 @@
+[
+  {
+    "id": "rot_g2_padrao",
+    "name": "Geena 2 — Divisão Padrão (Leste vs Oeste)",
+    "map": "geena2",
+    "description": "Rust 2 limpa flanco Leste (Ekron ➔ Remulus ➔ Sev) e Rust 1 limpa flanco Oeste (Borka ➔ Kasim ➔ Yogra). Convergência em Enoch.",
+    "createdAt": "2026-11-22T18:00:00.000Z",
+    "allocations": {
+      "1": { "server": "rust2", "order": 1, "notes": "Início Leste" },
+      "6": { "server": "rust2", "order": 2, "notes": "Avanço meio" },
+      "7": { "server": "rust2", "order": 3, "notes": "Extremo Leste" },
+      "4": { "server": "rust2", "order": 4, "notes": "Sul Leste" },
+      "2": { "server": "rust1", "order": 1, "notes": "Início Oeste" },
+      "3": { "server": "rust1", "order": 2, "notes": "Avanço meio" },
+      "5": { "server": "rust1", "order": 3, "notes": "Extremo Oeste" },
+      "8": { "server": "rust1", "order": 4, "notes": "Sul Oeste" },
+      "9": { "server": "all", "order": 5, "notes": "Convergência Sul" },
+      "0": { "server": "all", "order": 6, "notes": "ALL-IN GERAL ENOCH" }
+    }
+  },
+  {
+    "id": "rot_g2_inversao",
+    "name": "Geena 2 — Inversão Estratégica (Oeste R2 / Leste R1)",
+    "map": "geena2",
+    "description": "Inversão de lados combinada. Rust 2 assume o lado Oeste e Rust 1 assume o lado Leste.",
+    "createdAt": "2026-11-22T18:00:00.000Z",
+    "allocations": {
+      "2": { "server": "rust2", "order": 1, "notes": "Início Oeste" },
+      "3": { "server": "rust2", "order": 2, "notes": "Avanço meio" },
+      "5": { "server": "rust2", "order": 3, "notes": "Extremo Oeste" },
+      "8": { "server": "rust2", "order": 4, "notes": "Sul Oeste" },
+      "1": { "server": "rust1", "order": 1, "notes": "Início Leste" },
+      "6": { "server": "rust1", "order": 2, "notes": "Avanço meio" },
+      "7": { "server": "rust1", "order": 3, "notes": "Extremo Leste" },
+      "4": { "server": "rust1", "order": 4, "notes": "Sul Leste" },
+      "9": { "server": "all", "order": 5, "notes": "Convergência Sul" },
+      "0": { "server": "all", "order": 6, "notes": "ALL-IN GERAL ENOCH" }
+    }
+  },
+  {
+    "id": "rot_g1_padrao",
+    "name": "Geena 1 Inferior — Divisão Balanceada",
+    "map": "geena1",
+    "description": "Rust 2 faz Arto ➔ K'Valkan ➔ Lussem. Rust 1 faz Beherd ➔ Eligo. Gazoth final conjunto.",
+    "createdAt": "2026-11-22T18:00:00.000Z",
+    "allocations": {
+      "1": { "server": "rust2", "order": 1, "notes": "Arto" },
+      "2": { "server": "rust2", "order": 2, "notes": "K'Valkan" },
+      "5": { "server": "rust2", "order": 3, "notes": "Lussem" },
+      "3": { "server": "rust1", "order": 1, "notes": "Beherd" },
+      "4": { "server": "rust1", "order": 2, "notes": "Eligo" },
+      "6": { "server": "all", "order": 3, "notes": "Fera Gazoth Geral" }
+    }
+  }
+]

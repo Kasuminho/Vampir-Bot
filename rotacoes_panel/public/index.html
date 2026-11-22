@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Tático de Rotações ┃ Coalizão Vampir</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .font-cinzel { font-family: 'Cinzel', serif; }
+    .tactical-glow-blue {
+      filter: drop-shadow(0 0 8px rgba(0, 210, 255, 0.7));
+    }
+    .tactical-glow-gold {
+      filter: drop-shadow(0 0 8px rgba(255, 179, 0, 0.7));
+    }
+    .tactical-glow-red {
+      filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.8));
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col select-none overflow-x-hidden">
+
+  <!-- TOP HEADER -->
+  <header class="bg-slate-900/90 border-b border-slate-800 px-6 py-3 flex items-center justify-between sticky top-0 z-40 backdrop-blur-md shadow-lg">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-red-600 via-purple-700 to-indigo-800 flex items-center justify-center font-bold text-lg shadow-md border border-red-500/30">
+        ⚔️
+      </div>
+      <div>
+        <h1 class="font-cinzel font-bold text-base tracking-wider text-slate-100 flex items-center gap-2">
+          PAINEL TÁTICO DE ROTAÇÕES <span class="text-xs px-2 py-0.5 rounded bg-red-950 text-red-400 border border-red-800/60 font-sans font-bold">GEENA WAR</span>
+        </h1>
+        <p class="text-[11px] text-slate-400">Divisão e traçado de rotas entre <span class="text-cyan-400 font-bold">Rust 1</span> e <span class="text-amber-400 font-bold">Rust 2</span> • Porta 3002</p>
+      </div>
+    </div>
+
+    <!-- Right Quick Status -->
+    <div class="flex items-center gap-3">
+      <div class="hidden sm:flex items-center gap-2 px-3 py-1 bg-slate-800/80 rounded-lg border border-slate-700 text-xs">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span class="text-slate-300 font-medium">Servidor Local Ativo</span>
+      </div>
+      <button onclick="dispararModalOpen()" class="px-4 py-2 bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-bold rounded-lg text-xs shadow-lg shadow-red-900/30 flex items-center gap-2 transition active:scale-95 border border-red-400/40">
+        <span>🚀</span> DISPARAR NO DISCORD
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <main class="flex-1 flex flex-col lg:flex-row p-4 sm:p-6 gap-6 max-w-[1800px] w-full mx-auto">
+
+    <!-- LEFT SIDEBAR: CONTROLS & ROUTE SETUP -->
+    <section class="w-full lg:w-[420px] flex flex-col gap-4">
+      
+      <!-- CARD 1: SELEÇÃO E GERENCIAMENTO DE ROTAÇÕES -->
+      <div class="bg-slate-900/80 rounded-xl border border-slate-800 p-4 shadow-lg backdrop-blur-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-bold text-slate-300 tracking-wide uppercase flex items-center gap-1.5">
+            <span>📋</span> Rotação Selecionada:
+          </label>
+          <div class="flex gap-1">
+            <button onclick="novaRotacao()" title="Criar Nova Rotação" class="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700 text-xs font-bold transition">
+              ➕ Nova
+            </button>
+            <button onclick="salvarRotacaoAtual()" title="Salvar Alterações" class="p-1.5 bg-emerald-800/60 hover:bg-emerald-700 text-emerald-200 rounded border border-emerald-600/50 text-xs font-bold transition flex items-center gap-1">
+              💾 Salvar
+            </button>
+            <button onclick="excluirRotacaoAtual()" title="Excluir Rotação" class="p-1.5 bg-red-900/50 hover:bg-red-800 text-red-300 rounded border border-red-700/50 text-xs font-bold transition">
+              🗑️
+            </button>
+          </div>
+        </div>
+
+        <select id="selectRotacao" onchange="carregarRotacaoSelecionada()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold text-slate-100 focus:outline-none focus:border-cyan-500">
+          <!-- Populado via JS -->
+        </select>
+
+        <!-- NOME E MAPA -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <div>
+            <label class="text-[10px] font-bold text-slate-400 uppercase">Nome da Rotação:</label>
+            <input type="text" id="inputNomeRotacao" oninput="marcarModificado()" placeholder="Ex: Divisão Padrão 19h" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
+          </div>
+          <div>
+            <label class="text-[10px] font-bold text-slate-400 uppercase">Mapa de Batalha:</label>
+            <select id="selectMapa" onchange="mudarMapa()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-cyan-500">
+              <option value="geena2">🏰 Geena 2 (10 Bosses)</option>
+              <option value="geena1">⚔️ Geena 1 Inferior (6 Bosses)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-[10px] font-bold text-slate-400 uppercase">Instrução Tática / Recado (Opcional):</label>
+          <input type="text" id="inputObservacao" oninput="marcarModificado()" placeholder="Ex: Segurar Enoch até 19:10 • Limpar rápido flanco leste" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
+        </div>
+      </div>
+
+      <!-- CARD 2: RESUMO DOS TRAÇADOS (RUST 1 vs RUST 2) -->
+      <div class="bg-slate-900/80 rounded-xl border border-slate-800 p-4 shadow-lg backdrop-blur-sm flex flex-col gap-3 flex-1">
+        <h2 class="text-xs font-bold text-slate-300 tracking-wide uppercase border-b border-slate-800 pb-2 flex items-center justify-between">
+          <span>🎯 Ordem dos Servidores</span>
+          <span class="text-[10px] font-normal text-slate-500">Clique em qualquer boss para alterar</span>
+        </h2>
+
+        <!-- RUST 1 -->
+        <div class="bg-cyan-950/30 border border-cyan-800/40 rounded-lg p-2.5 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-cyan-400 flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span>
+              FLANCO RUST 1
+            </span>
+            <span id="rust1CountBadge" class="text-[10px] px-1.5 py-0.2 bg-cyan-900/60 rounded text-cyan-300 font-bold">0 bosses</span>
+          </div>
+          <div id="rust1List" class="text-xs text-slate-300 font-medium leading-relaxed pl-4">
+            *Nenhum boss atribuído*
+          </div>
+        </div>
+
+        <!-- RUST 2 -->
+        <div class="bg-amber-950/30 border border-amber-800/40 rounded-lg p-2.5 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+              FLANCO RUST 2
+            </span>
+            <span id="rust2CountBadge" class="text-[10px] px-1.5 py-0.2 bg-amber-900/60 rounded text-amber-300 font-bold">0 bosses</span>
+          </div>
+          <div id="rust2List" class="text-xs text-slate-300 font-medium leading-relaxed pl-4">
+            *Nenhum boss atribuído*
+          </div>
+        </div>
+
+        <!-- ALL-IN / CONVERGÊNCIA -->
+        <div class="bg-purple-950/30 border border-purple-800/40 rounded-lg p-2.5 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-purple-300 flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-purple-400 inline-block"></span>
+              ALL-IN / DISPUTA GERAL
+            </span>
+            <span id="allInCountBadge" class="text-[10px] px-1.5 py-0.2 bg-purple-900/60 rounded text-purple-300 font-bold">0 bosses</span>
+          </div>
+          <div id="allInList" class="text-xs text-slate-300 font-medium leading-relaxed pl-4">
+            *Nenhum boss atribuído*
+          </div>
+        </div>
+
+        <!-- DICA DE ATALHO -->
+        <div class="mt-auto pt-2 text-[11px] text-slate-500 border-t border-slate-800/80 flex items-center gap-1.5">
+          <span>💡</span> <span>Clique no mapa ou nos botões de boss para configurar a sequência de cada lado.</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT/CENTER: CANVAS INTERATIVO E GERADOR DE IMAGEM -->
+    <section class="flex-1 flex flex-col gap-3 min-w-0">
+      
+      <!-- TOOLBAR DO MAPA -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-4 py-2.5 flex items-center justify-between flex-wrap gap-2 shadow-md">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Visualização Tática:</span>
+          <span id="mapTitleBadge" class="text-xs px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-bold">Geena 2</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="downloadMapaImage()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-lg border border-slate-700 transition flex items-center gap-1.5 shadow-sm active:scale-95">
+            <span>💾</span> Baixar Imagem PNG
+          </button>
+          <button onclick="renderTacticalMap()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-lg border border-slate-700 transition flex items-center gap-1.5 shadow-sm active:scale-95">
+            <span>🔄</span> Redesenhar
+          </button>
+        </div>
+      </div>
+
+      <!-- MAP CONTAINER WITH CANVAS -->
+      <div class="relative bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl flex items-center justify-center p-2 min-h-[550px] lg:min-h-[700px]">
+        
+        <!-- Canvas Real que Gera a Imagem Oficial -->
+        <canvas id="tacticalCanvas" width="1100" height="1100" class="max-w-full max-h-[780px] w-auto h-auto rounded-xl object-contain shadow-2xl cursor-pointer" onclick="handleCanvasClick(event)">
+        </canvas>
+
+        <!-- Loading Overlay -->
+        <div id="mapLoading" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 hidden">
+          <div class="w-10 h-10 border-4 border-red-500 border-t-transparent rounded-full animate-spin"></div>
+          <span class="text-xs font-bold text-slate-300">Renderizando Mapa Tático...</span>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL DE EDIÇÃO DE BOSS INDIVIDUAL -->
+  <div id="modalBoss" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl flex flex-col gap-4 animate-in fade-in duration-200">
+      
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <div id="modalBossIcon" class="w-7 h-7 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-200 border border-slate-600">
+            1
+          </div>
+          <div>
+            <h3 id="modalBossName" class="text-sm font-bold text-slate-100">Ekron</h3>
+            <span id="modalBossLvl" class="text-[10px] text-slate-400">Nv. 64</span>
+          </div>
+        </div>
+        <button onclick="fecharModalBoss()" class="text-slate-400 hover:text-white text-lg font-bold leading-none">&times;</button>
+      </div>
+
+      <!-- LADO / SERVIDOR -->
+      <div class="flex flex-col gap-1.5">
+        <label class="text-[10px] font-bold text-slate-400 uppercase">Atribuição de Batalha:</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="setModalServer('rust1')" id="btnServerRust1" class="px-3 py-2 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            🔵 RUST 1
+          </button>
+          <button type="button" onclick="setModalServer('rust2')" id="btnServerRust2" class="px-3 py-2 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            🟡 RUST 2
+          </button>
+          <button type="button" onclick="setModalServer('all')" id="btnServerAll" class="px-3 py-2 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            ⭐ ALL-IN GERAL
+          </button>
+          <button type="button" onclick="setModalServer('none')" id="btnServerNone" class="px-3 py-2 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            ⚪ NEUTRO / LIVRE
+          </button>
+        </div>
+      </div>
+
+      <!-- ORDEM NA SEQUÊNCIA -->
+      <div class="flex flex-col gap-1.5">
+        <label class="text-[10px] font-bold text-slate-400 uppercase">Ordem na Sequência de Abate:</label>
+        <div class="flex items-center gap-1.5">
+          <input type="number" id="modalInputOrder" min="1" max="10" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-center font-bold text-slate-100 focus:outline-none focus:border-cyan-500">
+          <span class="text-[11px] text-slate-400">Define se é o 1º, 2º, 3º a cair</span>
+        </div>
+      </div>
+
+      <!-- OBSERVAÇÃO -->
+      <div class="flex flex-col gap-1.5">
+        <label class="text-[10px] font-bold text-slate-400 uppercase">Nota / Instrução Rápida (Opcional):</label>
+        <input type="text" id="modalInputNotes" placeholder="Ex: Início imediato, Puxar para o lado..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <button onclick="fecharModalBoss()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-lg transition">Cancelar</button>
+        <button onclick="salvarModalBoss()" class="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-black font-bold text-xs rounded-lg transition shadow-md">Aplicar</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMAÇÃO DE DISPARO NO DISCORD -->
+  <div id="modalDisparo" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-red-700/60 rounded-2xl w-full max-w-md p-6 shadow-2xl flex flex-col gap-4 animate-in fade-in duration-200">
+      
+      <div class="flex items-center gap-3 border-b border-slate-800 pb-3">
+        <div class="w-10 h-10 rounded-xl bg-red-950 border border-red-700 flex items-center justify-center text-xl shadow-inner">
+          📢
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-slate-100 font-cinzel">DISPARAR ROTAÇÃO NO DISCORD</h3>
+          <span class="text-xs text-slate-400">Canal: <strong class="text-slate-200">#📢・avisos-de-guerra</strong></span>
+        </div>
+      </div>
+
+      <div class="text-xs text-slate-300 leading-relaxed space-y-2">
+        <p>A rotação <strong id="disparoRotName" class="text-white"></strong> será publicada instantaneamente no canal de guerra com o mapa desenhado anexado.</p>
+        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 space-y-1.5 font-mono text-[11px]">
+          <div><span class="text-cyan-400 font-bold">RUST 1:</span> <span id="disparoRust1Text"></span></div>
+          <div><span class="text-amber-400 font-bold">RUST 2:</span> <span id="disparoRust2Text"></span></div>
+          <div><span class="text-purple-300 font-bold">ALL-IN:</span> <span id="disparoAllInText"></span></div>
+        </div>
+      </div>
+
+      <!-- CHECKBOX EVERYONE -->
+      <label class="flex items-center gap-2.5 bg-slate-950/60 p-2.5 rounded-lg border border-slate-800 cursor-pointer">
+        <input type="checkbox" id="chkMentionEveryone" checked class="w-4 h-4 rounded bg-slate-900 border-slate-700 text-red-600 focus:ring-red-500">
+        <span class="text-xs text-slate-200 font-semibold">Marcar <code class="text-red-400 bg-red-950/80 px-1 py-0.5 rounded font-bold">@everyone</code> (Convocação Geral de Guerra)</span>
+      </label>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <button onclick="fecharModalDisparo()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-lg transition">Cancelar</button>
+        <button onclick="confirmarDisparoDiscord()" id="btnConfirmarDisparo" class="px-5 py-2 bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-bold text-xs rounded-lg shadow-lg shadow-red-950 flex items-center gap-2 transition active:scale-95">
+          <span>🚀</span> Confirmar Disparo
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SCRIPT PRINCIPAL DO PAINEL -->
+  <script>
+    // --- MAPAS E DADOS DE BOSSES ---
+    const MAPS = {
+      geena2: {
+        name: "Geena 2",
+        src: "map_geena2.jpg",
+        bosses: [
+          { id: 1, name: "Ekron", lvl: 64, x: 73.6, y: 21.4 },
+          { id: 2, name: "Borka", lvl: 68, x: 27.5, y: 21.4 },
+          { id: 3, name: "Discípulo Kasim", lvl: 72, x: 24.9, y: 34.2 },
+          { id: 4, name: "Kurzel", lvl: 76, x: 61.7, y: 84.4 },
+          { id: 5, name: "Yogra", lvl: 80, x: 13.3, y: 44.4 },
+          { id: 6, name: "Discípulo Remulus", lvl: 84, x: 74.8, y: 34.2 },
+          { id: 7, name: "Sev", lvl: 88, x: 86.3, y: 44.9 },
+          { id: 8, name: "Mirof", lvl: 92, x: 37.0, y: 84.4 },
+          { id: 9, name: "Discípulo Gerten", lvl: 96, x: 50.1, y: 79.1 },
+          { id: 0, name: "Lorde Enoch", lvl: 100, x: 50.1, y: 50.0 }
+        ]
+      },
+      geena1: {
+        name: "Geena 1 Inferior",
+        src: "map_tier2.png",
+        bosses: [
+          { id: 1, name: "Arto", lvl: 60, x: 25.5, y: 21.0 },
+          { id: 2, name: "Fera K'Valkan", lvl: 62, x: 22.5, y: 36.5 },
+          { id: 3, name: "Fera Beherd", lvl: 62, x: 77.0, y: 37.0 },
+          { id: 4, name: "Eligo", lvl: 60, x: 88.0, y: 45.5 },
+          { id: 5, name: "Lussem", lvl: 60, x: 35.8, y: 86.2 },
+          { id: 6, name: "Fera Gazoth", lvl: 62, x: 49.5, y: 82.5 }
+        ]
+      }
+    };
+
+    let rotacoesList = [];
+    let currentRotacao = null;
+    let mapImageObj = new Image();
+    let isMapLoaded = false;
+    let editingBossId = null;
+    let modalSelectedServer = 'none';
+
+    // Inicialização
+    window.addEventListener('DOMContentLoaded', async () => {
+      await carregarRotacoesDoBackend();
+    });
+
+    async function carregarRotacoesDoBackend() {
+      try {
+        const res = await fetch('/api/rotacoes');
+        rotacoesList = await res.json();
+        renderizarSelectRotacoes();
+        if (rotacoesList.length > 0) {
+          selecionarRotacao(rotacoesList[0].id);
+        }
+      } catch (err) {
+        console.error('Falha ao carregar rotações:', err);
+      }
+    }
+
+    function renderizarSelectRotacoes() {
+      const sel = document.getElementById('selectRotacao');
+      sel.innerHTML = '';
+      rotacoesList.forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r.id;
+        opt.textContent = `${r.map === 'geena2' ? '[G2]' : '[G1]'} ${r.name}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function selecionarRotacao(id) {
+      currentRotacao = rotacoesList.find(r => r.id === id);
+      if (!currentRotacao) return;
+
+      document.getElementById('selectRotacao').value = currentRotacao.id;
+      document.getElementById('inputNomeRotacao').value = currentRotacao.name;
+      document.getElementById('selectMapa').value = currentRotacao.map;
+      document.getElementById('inputObservacao').value = currentRotacao.notes || currentRotacao.description || '';
+
+      carregarImagemMapa(currentRotacao.map);
+      atualizarResumoRotacao();
+    }
+
+    function carregarRotacaoSelecionada() {
+      const id = document.getElementById('selectRotacao').value;
+      selecionarRotacao(id);
+    }
+
+    function carregarImagemMapa(mapKey) {
+      isMapLoaded = false;
+      document.getElementById('mapLoading').classList.remove('hidden');
+      const mapData = MAPS[mapKey] || MAPS.geena2;
+      document.getElementById('mapTitleBadge').textContent = mapData.name;
+
+      mapImageObj = new Image();
+      mapImageObj.src = mapData.src;
+      mapImageObj.onload = () => {
+        isMapLoaded = true;
+        document.getElementById('mapLoading').classList.add('hidden');
+        renderTacticalMap();
+      };
+      mapImageObj.onerror = () => {
+        document.getElementById('mapLoading').classList.add('hidden');
+        alert('Erro ao carregar imagem do mapa: ' + mapData.src);
+      };
+    }
+
+    function mudarMapa() {
+      const novoMapa = document.getElementById('selectMapa').value;
+      if (!currentRotacao) return;
+      currentRotacao.map = novoMapa;
+      currentRotacao.allocations = {}; // Reseta alocações ao trocar mapa
+      carregarImagemMapa(novoMapa);
+      atualizarResumoRotacao();
+    }
+
+    function novaRotacao() {
+      const novoId = `rot_${Date.now()}`;
+      const mapaSel = document.getElementById('selectMapa').value || 'geena2';
+      const nova = {
+        id: novoId,
+        name: `Nova Rotação (${new Date().toLocaleTimeString().slice(0, 5)})`,
+        map: mapaSel,
+        description: "",
+        allocations: {}
+      };
+      rotacoesList.unshift(nova);
+      renderizarSelectRotacoes();
+      selecionarRotacao(novoId);
+    }
+
+    async function salvarRotacaoAtual() {
+      if (!currentRotacao) return;
+      currentRotacao.name = document.getElementById('inputNomeRotacao').value.trim() || 'Rotação Sem Nome';
+      currentRotacao.map = document.getElementById('selectMapa').value;
+      currentRotacao.notes = document.getElementById('inputObservacao').value.trim();
+
+      try {
+        const res = await fetch('/api/rotacoes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(currentRotacao)
+        });
+        if (res.ok) {
+          renderizarSelectRotacoes();
+          document.getElementById('selectRotacao').value = currentRotacao.id;
+          alert('✅ Rotação salva com sucesso!');
+        }
+      } catch (err) {
+        alert('Erro ao salvar rotação: ' + err.message);
+      }
+    }
+
+    async function excluirRotacaoAtual() {
+      if (!currentRotacao) return;
+      if (!confirm(`Deseja realmente excluir a rotação "${currentRotacao.name}"?`)) return;
+
+      try {
+        const res = await fetch(`/api/rotacoes/${currentRotacao.id}`, { method: 'DELETE' });
+        if (res.ok) {
+          rotacoesList = rotacoesList.filter(r => r.id !== currentRotacao.id);
+          renderizarSelectRotacoes();
+          if (rotacoesList.length > 0) {
+            selecionarRotacao(rotacoesList[0].id);
+          } else {
+            novaRotacao();
+          }
+        }
+      } catch (err) {
+        alert('Erro ao excluir: ' + err.message);
+      }
+    }
+
+    function marcarModificado() {
+      if (!currentRotacao) return;
+      currentRotacao.name = document.getElementById('inputNomeRotacao').value;
+      currentRotacao.notes = document.getElementById('inputObservacao').value;
+      atualizarResumoRotacao();
+    }
+
+    // --- CÁLCULO E ATUALIZAÇÃO DO RESUMO ---
+    function getRotasOrdenadas() {
+      if (!currentRotacao) return { rust1: [], rust2: [], allIn: [] };
+      const mapData = MAPS[currentRotacao.map] || MAPS.geena2;
+      const allocs = currentRotacao.allocations || {};
+
+      const rust1 = [];
+      const rust2 = [];
+      const allIn = [];
+
+      Object.entries(allocs).forEach(([bossIdStr, data]) => {
+        const bossId = parseInt(bossIdStr);
+        const bossInfo = mapData.bosses.find(b => b.id === bossId);
+        if (!bossInfo) return;
+
+        const item = {
+          bossId,
+          name: bossInfo.name,
+          lvl: bossInfo.lvl,
+          order: parseInt(data.order) || 99,
+          notes: data.notes || '',
+          x: bossInfo.x,
+          y: bossInfo.y
+        };
+
+        if (data.server === 'rust1') rust1.push(item);
+        else if (data.server === 'rust2') rust2.push(item);
+        else if (data.server === 'all') allIn.push(item);
+      });
+
+      rust1.sort((a, b) => a.order - b.order);
+      rust2.sort((a, b) => a.order - b.order);
+      allIn.sort((a, b) => a.order - b.order);
+
+      return { rust1, rust2, allIn };
+    }
+
+    function atualizarResumoRotacao() {
+      const { rust1, rust2, allIn } = getRotasOrdenadas();
+
+      document.getElementById('rust1CountBadge').textContent = `${rust1.length} bosses`;
+      document.getElementById('rust2CountBadge').textContent = `${rust2.length} bosses`;
+      document.getElementById('allInCountBadge').textContent = `${allIn.length} bosses`;
+
+      // Renderiza texto Rust 1
+      if (rust1.length === 0) {
+        document.getElementById('rust1List').innerHTML = '<span class="text-slate-500 italic">Nenhum boss atribuído</span>';
+      } else {
+        document.getElementById('rust1List').innerHTML = rust1.map(b => 
+          `<div class="flex items-center gap-1.5"><span class="text-cyan-400 font-bold">#${b.order}</span> ${b.name} <span class="text-[10px] text-slate-500">(Nv.${b.lvl})</span> ${b.notes ? `<em>- ${b.notes}</em>` : ''}</div>`
+        ).join('');
+      }
+
+      // Renderiza texto Rust 2
+      if (rust2.length === 0) {
+        document.getElementById('rust2List').innerHTML = '<span class="text-slate-500 italic">Nenhum boss atribuído</span>';
+      } else {
+        document.getElementById('rust2List').innerHTML = rust2.map(b => 
+          `<div class="flex items-center gap-1.5"><span class="text-amber-400 font-bold">#${b.order}</span> ${b.name} <span class="text-[10px] text-slate-500">(Nv.${b.lvl})</span> ${b.notes ? `<em>- ${b.notes}</em>` : ''}</div>`
+        ).join('');
+      }
+
+      // Renderiza All-In
+      if (allIn.length === 0) {
+        document.getElementById('allInList').innerHTML = '<span class="text-slate-500 italic">Nenhum boss atribuído</span>';
+      } else {
+        document.getElementById('allInList').innerHTML = allIn.map(b => 
+          `<div class="flex items-center gap-1.5"><span class="text-purple-400 font-bold">⭐</span> ${b.name} <span class="text-[10px] text-slate-500">(Nv.${b.lvl})</span></div>`
+        ).join('');
+      }
+
+      renderTacticalMap();
+    }
+
+    // --- RENDERIZADOR DO CANVAS TÁTICO (GERADOR DE IMAGEM) ---
+    function renderTacticalMap() {
+      if (!isMapLoaded) return;
+      const canvas = document.getElementById('tacticalCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const W = canvas.width;
+      const H = canvas.height;
+      const mapData = MAPS[currentRotacao.map] || MAPS.geena2;
+      const { rust1, rust2, allIn } = getRotasOrdenadas();
+
+      // 1. Limpa fundo
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Desenha a Imagem do Mapa (deixa espaço no topo e rodapé para títulos e legendas)
+      const mapTop = 60;
+      const mapHeight = H - 180; // Área útil do mapa
+      ctx.drawImage(mapImageObj, 0, mapTop, W, mapHeight);
+
+      // Leve vinheta / grid escuro para leitura perfeita
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.25)';
+      ctx.fillRect(0, mapTop, W, mapHeight);
+
+      // Função auxiliar de conversão de coordenadas percentuais
+      function getCoord(xPct, yPct) {
+        return {
+          cx: (xPct / 100) * W,
+          cy: mapTop + (yPct / 100) * mapHeight
+        };
+      }
+
+      // 3. DESENHA AS LINHAS/FLECHAS DE ROTA
+      // Traçado Rust 1 (Azul Ciano Neon)
+      if (rust1.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = '#00d2ff';
+        ctx.lineWidth = 6;
+        ctx.shadowColor = '#00d2ff';
+        ctx.shadowBlur = 12;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.setLineDash([12, 6]);
+
+        ctx.beginPath();
+        for (let i = 0; i < rust1.length; i++) {
+          const pt = getCoord(rust1[i].x, rust1[i].y);
+          if (i === 0) ctx.moveTo(pt.cx, pt.cy);
+          else ctx.lineTo(pt.cx, pt.cy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Traçado Rust 2 (Dourado / Âmbar Neon)
+      if (rust2.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = '#ffb300';
+        ctx.lineWidth = 6;
+        ctx.shadowColor = '#ffb300';
+        ctx.shadowBlur = 12;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.setLineDash([12, 6]);
+
+        ctx.beginPath();
+        for (let i = 0; i < rust2.length; i++) {
+          const pt = getCoord(rust2[i].x, rust2[i].y);
+          if (i === 0) ctx.moveTo(pt.cx, pt.cy);
+          else ctx.lineTo(pt.cx, pt.cy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4. DESENHA CADA NÓ DE BOSS
+      mapData.bosses.forEach(boss => {
+        const pt = getCoord(boss.x, boss.y);
+        const alloc = (currentRotacao.allocations || {})[boss.id];
+        const server = alloc?.server || 'none';
+        const order = alloc?.order;
+
+        let mainColor = '#64748b'; // Neutro
+        let glowColor = 'rgba(100, 116, 139, 0.4)';
+        let serverTag = '';
+
+        if (server === 'rust1') {
+          mainColor = '#00d2ff';
+          glowColor = 'rgba(0, 210, 255, 0.8)';
+          serverTag = `RUST 1 #${order || '•'}`;
+        } else if (server === 'rust2') {
+          mainColor = '#ffb300';
+          glowColor = 'rgba(255, 179, 0, 0.8)';
+          serverTag = `RUST 2 #${order || '•'}`;
+        } else if (server === 'all') {
+          mainColor = '#a855f7';
+          glowColor = 'rgba(168, 85, 247, 0.9)';
+          serverTag = '⭐ ALL-IN';
+        }
+
+        // Círculo com pulso/glow
+        ctx.save();
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = mainColor;
+        ctx.beginPath();
+        ctx.arc(pt.cx, pt.cy, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.restore();
+
+        // Número ou Ícone central
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 15px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(server !== 'none' && order ? String(order) : String(boss.id), pt.cx, pt.cy);
+
+        // Badge flutuante acima do nó
+        ctx.save();
+        const badgeY = pt.cy - 30;
+        const bossText = `${boss.name} (${boss.lvl})`;
+        ctx.font = 'bold 12px Inter, sans-serif';
+        const textWidth = ctx.measureText(bossText).width;
+        const badgeW = Math.max(textWidth + 18, serverTag ? 90 : 70);
+        const badgeH = serverTag ? 30 : 20;
+
+        // Fundo do badge
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.strokeStyle = mainColor;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(pt.cx - badgeW / 2, badgeY - badgeH / 2, badgeW, badgeH, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Texto do badge
+        if (serverTag) {
+          ctx.fillStyle = mainColor;
+          ctx.font = 'bold 10px Inter, sans-serif';
+          ctx.fillText(serverTag, pt.cx, badgeY - 5);
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.fillText(bossText, pt.cx, badgeY + 8);
+        } else {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.fillText(bossText, pt.cx, badgeY);
+        }
+        ctx.restore();
+      });
+
+      // 5. CABEÇALHO TÁTICO SUPERIOR
+      ctx.save();
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, W, mapTop);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, mapTop);
+      ctx.lineTo(W, mapTop);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 20px Cinzel, serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`⚔️ COALIZÃO VAMPIR ┃ ROTAÇÃO: ${currentRotacao.name.toUpperCase()}`, 25, mapTop / 2);
+
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(`MAPA: ${mapData.name.toUpperCase()}`, W - 25, mapTop / 2);
+      ctx.restore();
+
+      // 6. BARRA TÁTICA INFERIOR (LEGENDA E RESUMO DAS ROTAS)
+      const footerY = H - 120;
+      ctx.save();
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, footerY, W, 120);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, footerY);
+      ctx.lineTo(W, footerY);
+      ctx.stroke();
+
+      // Texto Rust 1
+      const r1Text = rust1.length > 0
+        ? rust1.map(b => `#${b.order} ${b.name}`).join(' ➔ ')
+        : 'Nenhum boss atribuído';
+
+      ctx.fillStyle = '#00d2ff';
+      ctx.font = 'bold 14px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('🔵 FLANCO RUST 1:', 25, footerY + 28);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.fillText(r1Text, 175, footerY + 28);
+
+      // Texto Rust 2
+      const r2Text = rust2.length > 0
+        ? rust2.map(b => `#${b.order} ${b.name}`).join(' ➔ ')
+        : 'Nenhum boss atribuído';
+
+      ctx.fillStyle = '#ffb300';
+      ctx.font = 'bold 14px Inter, sans-serif';
+      ctx.fillText('🟡 FLANCO RUST 2:', 25, footerY + 58);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.fillText(r2Text, 175, footerY + 58);
+
+      // All-in & Instrução
+      const allText = allIn.length > 0
+        ? allIn.map(b => b.name).join(' • ')
+        : 'Lorde Enoch (Centro)';
+      const obs = currentRotacao.notes ? ` • Nota: "${currentRotacao.notes}"` : '';
+
+      ctx.fillStyle = '#c084fc';
+      ctx.font = 'bold 14px Inter, sans-serif';
+      ctx.fillText('⭐ ALL-IN / CONVERGÊNCIA:', 25, footerY + 88);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.fillText(`${allText}${obs}`, 235, footerY + 88);
+
+      ctx.restore();
+    }
+
+    // --- INTERAÇÃO DE CLIQUE NO CANVAS ---
+    function handleCanvasClick(event) {
+      if (!isMapLoaded || !currentRotacao) return;
+      const canvas = document.getElementById('tacticalCanvas');
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+
+      const clickX = (event.clientX - rect.left) * scaleX;
+      const clickY = (event.clientY - rect.top) * scaleY;
+
+      const mapTop = 60;
+      const mapHeight = canvas.height - 180;
+      const mapData = MAPS[currentRotacao.map] || MAPS.geena2;
+
+      // Procura se clicou em algum nó de boss
+      let clickedBoss = null;
+      mapData.bosses.forEach(boss => {
+        const cx = (boss.x / 100) * canvas.width;
+        const cy = mapTop + (boss.y / 100) * mapHeight;
+        const dist = Math.hypot(clickX - cx, clickY - cy);
+        if (dist <= 30) {
+          clickedBoss = boss;
+        }
+      });
+
+      if (clickedBoss) {
+        abrirModalBoss(clickedBoss);
+      }
+    }
+
+    // --- MODAL DE EDIÇÃO DE BOSS ---
+    function abrirModalBoss(boss) {
+      editingBossId = boss.id;
+      const alloc = (currentRotacao.allocations || {})[boss.id] || {};
+
+      document.getElementById('modalBossIcon').textContent = boss.id;
+      document.getElementById('modalBossName').textContent = boss.name;
+      document.getElementById('modalBossLvl').textContent = `Nível ${boss.lvl}`;
+
+      setModalServer(alloc.server || 'none');
+      document.getElementById('modalInputOrder').value = alloc.order || '';
+      document.getElementById('modalInputNotes').value = alloc.notes || '';
+
+      document.getElementById('modalBoss').classList.remove('hidden');
+    }
+
+    function fecharModalBoss() {
+      document.getElementById('modalBoss').classList.add('hidden');
+      editingBossId = null;
+    }
+
+    function setModalServer(serverKey) {
+      modalSelectedServer = serverKey;
+      const btns = {
+        rust1: document.getElementById('btnServerRust1'),
+        rust2: document.getElementById('btnServerRust2'),
+        all: document.getElementById('btnServerAll'),
+        none: document.getElementById('btnServerNone')
+      };
+
+      Object.entries(btns).forEach(([k, btn]) => {
+        if (k === serverKey) {
+          btn.className = "px-3 py-2 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition bg-slate-100 text-slate-900 border-white shadow-md scale-105";
+        } else {
+          btn.className = "px-3 py-2 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 transition bg-slate-950 text-slate-400 border-slate-700 hover:border-slate-500";
+        }
+      });
+    }
+
+    function salvarModalBoss() {
+      if (editingBossId === null || !currentRotacao) return;
+
+      if (!currentRotacao.allocations) currentRotacao.allocations = {};
+
+      const orderVal = document.getElementById('modalInputOrder').value;
+      const notesVal = document.getElementById('modalInputNotes').value.trim();
+
+      if (modalSelectedServer === 'none') {
+        delete currentRotacao.allocations[editingBossId];
+      } else {
+        currentRotacao.allocations[editingBossId] = {
+          server: modalSelectedServer,
+          order: orderVal ? parseInt(orderVal) : null,
+          notes: notesVal
+        };
+      }
+
+      fecharModalBoss();
+      atualizarResumoRotacao();
+    }
+
+    // --- DOWNLOAD DE IMAGEM PNG ---
+    function downloadMapaImage() {
+      const canvas = document.getElementById('tacticalCanvas');
+      const link = document.createElement('a');
+      link.download = `rotacao_${currentRotacao?.name || 'geena'}.png`.replace(/\s+/g, '_').toLowerCase();
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    // --- DISPARO NO DISCORD ---
+    function dispararModalOpen() {
+      if (!currentRotacao) return;
+      const { rust1, rust2, allIn } = getRotasOrdenadas();
+
+      document.getElementById('disparoRotName').textContent = currentRotacao.name;
+      document.getElementById('disparoRust1Text').textContent = rust1.length > 0
+        ? rust1.map(b => `#${b.order} ${b.name}`).join(' ➔ ')
+        : 'Nenhum boss atribuído';
+      document.getElementById('disparoRust2Text').textContent = rust2.length > 0
+        ? rust2.map(b => `#${b.order} ${b.name}`).join(' ➔ ')
+        : 'Nenhum boss atribuído';
+      document.getElementById('disparoAllInText').textContent = allIn.length > 0
+        ? allIn.map(b => b.name).join(' • ')
+        : 'Lorde Enoch (Centro)';
+
+      document.getElementById('modalDisparo').classList.remove('hidden');
+    }
+
+    function fecharModalDisparo() {
+      document.getElementById('modalDisparo').classList.add('hidden');
+    }
+
+    async function confirmarDisparoDiscord() {
+      const btn = document.getElementById('btnConfirmarDisparo');
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '<span>⏳</span> Enviando Imagem...';
+      btn.disabled = true;
+
+      try {
+        const canvas = document.getElementById('tacticalCanvas');
+        const imageBase64 = canvas.toDataURL('image/png');
+        const { rust1, rust2, allIn } = getRotasOrdenadas();
+
+        const payload = {
+          rotacaoName: currentRotacao.name,
+          mapName: MAPS[currentRotacao.map]?.name || 'Geena',
+          imageBase64: imageBase64,
+          mentionEveryone: document.getElementById('chkMentionEveryone').checked,
+          rust1Route: rust1.map(b => `#${b.order} ${b.name}`).join(' ➔ '),
+          rust2Route: rust2.map(b => `#${b.order} ${b.name}`).join(' ➔ '),
+          allInRoute: allIn.map(b => b.name).join(' • '),
+          observacao: currentRotacao.notes || ''
+        };
+
+        const res = await fetch('/api/disparar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          alert('🚀 Rotação e Mapa Tático publicados com sucesso no canal #📢・avisos-de-guerra!');
+          fecharModalDisparo();
+        } else {
+          alert('❌ Erro no disparo: ' + (data.error || 'Falha na API'));
+        }
+      } catch (err) {
+        alert('Erro de conexão ao disparar: ' + err.message);
+      } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
