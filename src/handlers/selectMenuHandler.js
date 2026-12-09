@@ -82,7 +82,7 @@ async function handleSelectMenu(interaction) {
     // 1. Identificar se o usuário já possui a guild selecionada
     if (targetGuild.roleId && member.roles.cache.has(targetGuild.roleId)) {
       return interaction.reply({
-        content: `⚠️ Você já é integrante da guild **[${targetGuild.tag}] ${targetGuild.name}**! Selecione uma guilda diferente para solicitar transferência.`,
+        content: `⚠️ Você já faz parte da guild **[${targetGuild.tag}] ${targetGuild.name}**! / You are already in **[${targetGuild.tag}] ${targetGuild.name}**!`,
         ephemeral: true
       });
     }
@@ -90,8 +90,10 @@ async function handleSelectMenu(interaction) {
     // 2. Identificar qual a guilda atual do membro
     const currentGuild = allGuilds.find(g => g.roleId && member.roles.cache.has(g.roleId));
     if (!currentGuild) {
+      const config = getServerConfig();
+      const recChMention = config?.channels?.recrutamento ? `<#${config.channels.recrutamento}>` : '`#🏰・recrutamento-guilds`';
       return interaction.reply({
-        content: `⚠️ Você ainda não faz parte de nenhuma guild parceira!\nPara ingressar na sua primeira guilda, envie sua candidatura através do canal <#1565129731970695188> (\`#🏰・recrutamento-guilds\`).`,
+        content: `⚠️ Você ainda não faz parte de nenhuma guilda! Aplique em ${recChMention} / You are not in a guild yet! Please apply in ${recChMention}.`,
         ephemeral: true
       });
     }
@@ -99,11 +101,11 @@ async function handleSelectMenu(interaction) {
     // 3. Montar Modal com dados já amarrados e seguros
     const modal = new ModalBuilder()
       .setCustomId(`modal_transfer:${targetGuild.id}:${currentGuild.id}`)
-      .setTitle(`Transferência: [${targetGuild.tag}] ${targetGuild.name}`.slice(0, 45));
+      .setTitle(`Transfer: [${targetGuild.tag}] ${targetGuild.name}`.slice(0, 45));
 
     const inputNickClasse = new TextInputBuilder()
       .setCustomId('nick_classe')
-      .setLabel('Seu Nick exato in-game e Classe/Level:')
+      .setLabel('Nick in-game & Classe / Class & Level:')
       .setStyle(TextInputStyle.Short)
       .setPlaceholder('Ex: BloodSlayer - Bloodstained Lv 68')
       .setRequired(true)
@@ -111,9 +113,9 @@ async function handleSelectMenu(interaction) {
 
     const inputMotivo = new TextInputBuilder()
       .setCustomId('motivo')
-      .setLabel(`Motivo & Já avisou a liderança da [${currentGuild.tag}]?`)
+      .setLabel(`Motivo / Reason (Leaders of [${currentGuild.tag}] aware?):`)
       .setStyle(TextInputStyle.Paragraph)
-      .setPlaceholder(`Explique o motivo da migração para [${targetGuild.tag}] e confirme se a liderança da [${currentGuild.tag}] já está ciente.`)
+      .setPlaceholder(`Motivo da transferência e se já avisou os líderes da [${currentGuild.tag}]. / Reason & if [${currentGuild.tag}] leaders are aware.`)
       .setRequired(true)
       .setMaxLength(500);
 

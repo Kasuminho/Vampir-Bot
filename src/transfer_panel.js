@@ -11,41 +11,35 @@ const { getGuilds, getServerConfig, saveServerConfig } = require('./data_manager
  */
 function buildTransferPanel(registeredGuilds) {
   const embed = new EmbedBuilder()
-    .setTitle('🔄 CENTRAL OFICIAL DE TRANSFERÊNCIA DE GUILDA')
+    .setTitle('🔄 TRANSFERÊNCIA DE GUILDA / GUILD TRANSFER')
     .setDescription(
-      'Bem-vindo à central oficial de transferências da comunidade **VAMPIR**!\n\n' +
-      'Se você já faz parte de uma das nossas legiões e deseja migrar para outra guilda parceira da nossa aliança, utilize o **menu suspenso abaixo** para selecionar seu destino com 100% de precisão (sem risco de digitar errado!).\n\n' +
-      '### 📌 FLUXO DE TRANSFERÊNCIA:\n' +
-      '1. **Selecione a Guilda de Destino** no menu abaixo.\n' +
-      '2. **Preencha a Ficha:** Informe seu Nick in-game, Classe e o motivo/alinhamento prévio com a liderança atual.\n' +
-      '3. **Envio Direto:** A sua solicitação vai direto para o canal secreto de **📋・aprovações** da nova guilda e notifica a sua liderança atual!\n' +
-      '4. **Troca Automática de Cargos:** Assim que o líder/oficial da nova guilda aprovar, o bot **remove automaticamente seu cargo da guilda anterior** e entrega o cargo da nova guilda!\n' +
-      '5. **Notificação DM:** Você recebe a confirmação na sua DM na hora.\n\n' +
-      '### 🏰 Legiões Oficiais Ativas para Transferência:\n' +
-      registeredGuilds.map(g => `• **[${g.tag}] ${g.name}** — Líder: <@${g.leaderId}>`).join('\n')
+      '🇧🇷 **PT-BR:** Se você já faz parte de uma guilda da Coalizão **Blackout** e quer migrar para outra, selecione o destino no menu abaixo. Ao ser aprovado, seus cargos são trocados automaticamente!\n\n' +
+      '🇺🇸 **EN:** If you are already in a **Blackout** Coalition guild and want to move to another one, select your destination guild below. Once approved, your roles are switched automatically!\n\n' +
+      '### 🏰 Guilds / Legions:\n' +
+      registeredGuilds.map(g => `• **[${g.tag}] ${g.name}** — Leader: <@${g.leaderId}>`).join('\n')
     )
     .addFields(
       {
-        name: '⏳ Regra de Carência In-Game (24 Horas)',
-        value: 'Lembre-se que o próprio jogo impõe uma penalidade de 24h ao sair de um clã. Converse com os líderes antes para sincronizar os horários!',
+        name: '⏳ Carência In-Game (24h) / In-Game Cooldown (24h)',
+        value: 'O jogo impõe 24h de espera ao sair de um clã. Alinhe com os líderes antes! / The game has a 24h clan-leave cooldown. Coordinate with leaders first!',
         inline: false
       }
     )
     .setColor(Colors.DarkBlue)
-    .setFooter({ text: 'Coalizão Vampir • Central de Transferências Segura' })
+    .setFooter({ text: 'Coalizão Blackout • Transferência Segura / Secure Transfer' })
     .setTimestamp();
 
   // Opções do Select Menu com apenas as guilds ATIVAS do sistema
   const options = registeredGuilds.map(g => ({
     label: `[${g.tag}] ${g.name}`.slice(0, 100),
     value: g.id,
-    description: `Legião oficial da Coalizão Vampir | Tag: [${g.tag}]`.slice(0, 100),
+    description: `Blackout Coalition | Tag: [${g.tag}]`.slice(0, 100),
     emoji: '🏰'
   }));
 
   const selectMenu = new StringSelectMenuBuilder()
     .setCustomId('select_transfer_destination_guild')
-    .setPlaceholder('Selecione a guilda de destino para solicitar transferência...')
+    .setPlaceholder('Selecione a guilda de destino / Select destination guild...')
     .addOptions(options);
 
   const row = new ActionRowBuilder().addComponents(selectMenu);

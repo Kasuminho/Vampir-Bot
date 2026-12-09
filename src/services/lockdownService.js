@@ -1,16 +1,23 @@
 const { EmbedBuilder, Colors, PermissionFlagsBits } = require('discord.js');
 const { getServerConfig } = require('../data_manager');
 
-// IDs dos canais e categorias comunitárias que convidados (sem tag de guild) conseguem ver normalmente
-const RESTRICTED_CHANNELS = [
-  '1565129739159478332', // #chat-geral
-  '1565781677018452112', // #chat-geral-en
-  '1566849577590587463', // #comércio-e-mercado
-  '1565129741025935411'  // 🔊・Lobby Geral (voz)
-];
+// Helpers dinâmicos para obter canais/categorias da configuração oficial no PostgreSQL
+function getRestrictedChannels() {
+  const ch = getServerConfig()?.channels || {};
+  return [ch.geral, ch.geralEn, ch.comercio, ch.vozLobby].filter(Boolean);
+}
 
-const COMMUNITY_CATEGORY_ID = '1565129733208014879'; // 🌐 │ COMUNIDADE RUST 2
-const AFK_CHANNEL_ID = '1565139452773277716';
+function getCommunityCategoryId() {
+  return getServerConfig()?.categories?.comunidade || null;
+}
+
+function getAfkChannelId() {
+  return getServerConfig()?.channels?.vozAfk || null;
+}
+
+function getStatsCategoryId() {
+  return getServerConfig()?.stats?.categoryId || null;
+}
 
 // Horários dos Bosses principais de Geena (15:00, 19:00, 23:00)
 const GEENA_HOURS = [15, 19, 23];
@@ -46,10 +53,12 @@ const handledEvents = new Set();
  */
 function getCoalitionVoiceCount(guild) {
   let count = 0;
+  const afkId = getAfkChannelId();
+  const statsCatId = getStatsCategoryId();
   for (const [, ch] of guild.channels.cache) {
-    if (ch.isVoiceBased() && ch.id !== AFK_CHANNEL_ID) {
+    if (ch.isVoiceBased() && ch.id !== afkId) {
       // Ignora contadores da categoria de status (onde canais de voz funcionam como contadores)
-      if (ch.parentId === '1565139422671020104') continue;
+      if (statsCatId && ch.parentId === statsCatId) continue;
       count += ch.members.filter(m => !m.user.bot).size;
     }
   }
@@ -108,7 +117,7 @@ async function activateLockdown(guild, reason = '15 minutos antes do Boss de Gee
   const everyoneRole = guild.roles.everyone;
 
   // 1. Oculta os canais comunitários para @everyone
-  for (const channelId of RESTRICTED_CHANNELS) {
+  for (const channelId of getRestrictedChannels()) {
     try {
       const ch = await guild.channels.fetch(channelId).catch(() => null);
       if (ch) {
@@ -122,14 +131,17 @@ async function activateLockdown(guild, reason = '15 minutos antes do Boss de Gee
   }
 
   // 2. Trava a categoria Comunidade Geral
-  try {
-    const cat = await guild.channels.fetch(COMMUNITY_CATEGORY_ID).catch(() => null);
-    if (cat) {
-      await cat.permissionOverwrites.edit(everyoneRole.id, {
-        ViewChannel: false
-      }, { reason: `[OPSEC] Lockdown de Combate: ${reason}` });
-    }
-  } catch (err) {}
+  const comCatId = getCommunityCategoryId();
+  if (comCatId) {
+    try {
+      const cat = await guild.channels.fetch(comCatId).catch(() => null);
+      if (cat) {
+        await cat.permissionOverwrites.edit(everyoneRole.id, {
+          ViewChannel: false
+        }, { reason: `[OPSEC] Lockdown de Combate: ${reason}` });
+      }
+    } catch (err) {}
+  }
 
   // 3. Inicializa estado de monitoramento de voz
   const currentVoice = getCoalitionVoiceCount(guild);
@@ -200,7 +212,7 @@ async function deactivateLockdown(guild, reason = 'Saída em massa das calls det
   const everyoneRole = guild.roles.everyone;
 
   // 1. Restaura visibilidade para @everyone
-  for (const channelId of RESTRICTED_CHANNELS) {
+  for (const channelId of getRestrictedChannels()) {
     try {
       const ch = await guild.channels.fetch(channelId).catch(() => null);
       if (ch) {
@@ -214,14 +226,17 @@ async function deactivateLockdown(guild, reason = 'Saída em massa das calls det
   }
 
   // 2. Restaura categoria Comunidade Geral
-  try {
-    const cat = await guild.channels.fetch(COMMUNITY_CATEGORY_ID).catch(() => null);
-    if (cat) {
-      await cat.permissionOverwrites.edit(everyoneRole.id, {
-        ViewChannel: true
-      }, { reason: `[OPSEC] Fim do Lockdown: ${reason}` });
-    }
-  } catch (err) {}
+  const comCatId = getCommunityCategoryId();
+  if (comCatId) {
+    try {
+      const cat = await guild.channels.fetch(comCatId).catch(() => null);
+      if (cat) {
+        await cat.permissionOverwrites.edit(everyoneRole.id, {
+          ViewChannel: true
+        }, { reason: `[OPSEC] Fim do Lockdown: ${reason}` });
+      }
+    } catch (err) {}
+  }
 
   const prevPeak = lockdownState.peakVoiceCount;
   const currentEventKey = lockdownState.eventKey;

@@ -2,7 +2,7 @@ require('dotenv').config();
 const { Client, GatewayIntentBits, REST, Routes } = require('discord.js');
 
 const { commands } = require('./commands');
-const { initDataManager, getServerConfig } = require('./data_manager');
+const { initDataManager, getServerConfig, getGuilds } = require('./data_manager');
 const { renderRecruitmentPanel } = require('./recruitment_panel');
 const { renderOrUpdateTransferPanel } = require('./transfer_panel');
 const { renderAllGuildPanels } = require('./guild_panel');
@@ -27,6 +27,7 @@ const { refreshServerStats } = require('./services/statsService');
 const { startHeartbeatService } = require('./services/heartbeatService');
 const { startOverlayService } = require('./services/overlayService');
 const { checkLockdownRoutine } = require('./services/lockdownService');
+const { syncRoleHierarchy } = require('./services/roleHierarchyService');
 
 const client = new Client({
   intents: [
@@ -131,6 +132,14 @@ client.once('ready', async () => {
     console.warn('[AVISO] Falha ao inicializar canais de presença:', err.message);
   }
 
+  // Sincronizar hierarquia de cargos (Guildas sempre acima de Player Validado)
+  try {
+    const guild = await client.guilds.fetch(process.env.GUILD_ID);
+    await syncRoleHierarchy(guild, config, getGuilds());
+  } catch (err) {
+    console.warn('[AVISO] Falha ao sincronizar hierarquia de cargos no startup:', err.message);
+  }
+
   // Sincronizar canais de estatísticas imediatamente no startup
   await refreshServerStats(client);
 
@@ -194,9 +203,28 @@ client.once('ready', async () => {
   startHeartbeatService(process.env.HEALTHCHECKS_PING_URL || process.env.BETTERSTACK_HEARTBEAT_URL, 60);
 });
 
-// Roteador Central de Interações (Slash Commands, Botões, Modals)
+// Roteador Central de Interações (Slash Commands, Botões, Modals, Autocomplete)
 client.on('interactionCreate', async (interaction) => {
   try {
+    if (interaction.isAutocomplete()) {
+      if (interaction.commandName === 'call') {
+        const focused = (interaction.options.getFocused() || '').toLowerCase();
+        const baseChoices = [
+          { name: '👑 TODAS AS GUILDAS (Call Geral ALL-IN)', value: 'ALL' },
+          { name: '🛡️ SCARLET 2 (Todas as guildas do Scarlet 2)', value: 'SCARLET2' },
+          { name: '⚔️ RUST 2 (Todas as guildas do Rust 2)', value: 'RUST2' }
+        ];
+        const guildChoices = getGuilds().map(g => ({
+          name: `🏰 [${g.tag}] ${g.name} (${g.server || 'Coalizão'})`.slice(0, 100),
+          value: g.tag
+        }));
+        const all = [...baseChoices, ...guildChoices].filter(c =>
+          c.name.toLowerCase().includes(focused) || c.value.toLowerCase().includes(focused)
+        ).slice(0, 25);
+        await interaction.respond(all).catch(() => {});
+      }
+      return;
+    }
     if (interaction.isChatInputCommand()) {
       await handleCommand(interaction, refreshServerStats);
     } else if (interaction.isButton()) {

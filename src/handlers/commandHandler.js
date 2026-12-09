@@ -19,6 +19,7 @@ const {
 const { renderRecruitmentPanel, updateSingleGuildCard } = require('../recruitment_panel');
 const { renderOrUpdateGuildPanel, renderAllGuildPanels } = require('../guild_panel');
 const { renderOrUpdateTransferPanel } = require('../transfer_panel');
+const { syncRoleHierarchy } = require('../services/roleHierarchyService');
 const {
   getBossData,
   saveBossData,
@@ -51,30 +52,49 @@ function parseHexColor(input) {
   return '#9B59B6';
 }
 
-const RUST1_TAGS = ['CHP', 'SPF', 'TRANS'];
+function isScarlet2Server(serverName) {
+  const s = (serverName || '').toLowerCase();
+  return s.includes('scarlet') || s.includes('1');
+}
 
 function memberHasLeaderRole(member, config) {
   if (!member || !config?.roles) return false;
   return (config.roles.lider && member.roles.cache.has(config.roles.lider)) ||
-         (config.roles.liderRust1 && member.roles.cache.has(config.roles.liderRust1)) ||
+         (config.roles.liderScarlet2 && member.roles.cache.has(config.roles.liderScarlet2)) ||
          (config.roles.liderRust2 && member.roles.cache.has(config.roles.liderRust2));
 }
 
 function memberHasOfficerRole(member, config) {
   if (!member || !config?.roles) return false;
   return (config.roles.oficial && member.roles.cache.has(config.roles.oficial)) ||
-         (config.roles.oficialRust1 && member.roles.cache.has(config.roles.oficialRust1)) ||
+         (config.roles.oficialScarlet2 && member.roles.cache.has(config.roles.oficialScarlet2)) ||
          (config.roles.oficialRust2 && member.roles.cache.has(config.roles.oficialRust2));
 }
 
-function getLeaderRoleIdForGuild(tag, config) {
-  const isR1 = RUST1_TAGS.includes((tag || '').toUpperCase());
-  return isR1 ? (config.roles.liderRust1 || config.roles.lider) : (config.roles.liderRust2 || config.roles.lider);
+function getLeaderRoleIdForGuild(serverOrTag, config) {
+  const guildObj = getGuilds().find(g => g.tag?.toUpperCase() === (serverOrTag || '').toUpperCase());
+  const srv = guildObj?.server || serverOrTag;
+  return isScarlet2Server(srv)
+    ? (config.roles.liderScarlet2 || config.roles.lider)
+    : (config.roles.liderRust2 || config.roles.lider);
 }
 
-function getOfficerRoleIdForGuild(tag, config) {
-  const isR1 = RUST1_TAGS.includes((tag || '').toUpperCase());
-  return isR1 ? (config.roles.oficialRust1 || config.roles.oficial) : (config.roles.oficialRust2 || config.roles.oficial);
+function getOfficerRoleIdForGuild(serverOrTag, config) {
+  const guildObj = getGuilds().find(g => g.tag?.toUpperCase() === (serverOrTag || '').toUpperCase());
+  const srv = guildObj?.server || serverOrTag;
+  return isScarlet2Server(srv)
+    ? (config.roles.oficialScarlet2 || config.roles.oficial)
+    : (config.roles.oficialRust2 || config.roles.oficial);
+}
+
+async function getAuditorioChannel(guild, config) {
+  if (config?.channels?.auditorio) {
+    const ch = await guild.channels.fetch(config.channels.auditorio).catch(() => null);
+    if (ch) return ch;
+  }
+  const channels = await guild.channels.fetch().catch(() => null);
+  if (!channels) return null;
+  return channels.find(c => c && c.isVoiceBased() && (c.name.toLowerCase().includes('auditório') || c.name.toLowerCase().includes('auditorio'))) || null;
 }
 
 /**
@@ -462,7 +482,7 @@ async function handleCommand(interaction, refreshServerStats) {
           const otherOfficerGuilds = getGuilds().filter(g => g.id !== targetGuild.id && g.officerIds && g.officerIds.includes(targetUser.id));
           if (otherOfficerGuilds.length === 0) {
             if (config?.roles?.oficial) await targetMember.roles.remove(config.roles.oficial).catch(() => {});
-            if (config?.roles?.oficialRust1) await targetMember.roles.remove(config.roles.oficialRust1).catch(() => {});
+            if (config?.roles?.oficialScarlet2) await targetMember.roles.remove(config.roles.oficialScarlet2).catch(() => {});
             if (config?.roles?.oficialRust2) await targetMember.roles.remove(config.roles.oficialRust2).catch(() => {});
           }
         }
@@ -531,7 +551,7 @@ async function handleCommand(interaction, refreshServerStats) {
           const leadRoleId = getLeaderRoleIdForGuild(targetGuild.tag, config);
           if (leadRoleId) await newLeaderMember.roles.add(leadRoleId);
           if (config?.roles?.oficial) await newLeaderMember.roles.remove(config.roles.oficial).catch(() => {});
-          if (config?.roles?.oficialRust1) await newLeaderMember.roles.remove(config.roles.oficialRust1).catch(() => {});
+          if (config?.roles?.oficialScarlet2) await newLeaderMember.roles.remove(config.roles.oficialScarlet2).catch(() => {});
           if (config?.roles?.oficialRust2) await newLeaderMember.roles.remove(config.roles.oficialRust2).catch(() => {});
           if (config?.roles?.validado) await newLeaderMember.roles.add(config.roles.validado);
         }
@@ -541,7 +561,7 @@ async function handleCommand(interaction, refreshServerStats) {
           const otherLeaderGuilds = findGuildsByLeaderId(oldLeaderId);
           if (otherLeaderGuilds.length === 0) {
             if (config?.roles?.lider) await oldLeaderMember.roles.remove(config.roles.lider).catch(() => {});
-            if (config?.roles?.liderRust1) await oldLeaderMember.roles.remove(config.roles.liderRust1).catch(() => {});
+            if (config?.roles?.liderScarlet2) await oldLeaderMember.roles.remove(config.roles.liderScarlet2).catch(() => {});
             if (config?.roles?.liderRust2) await oldLeaderMember.roles.remove(config.roles.liderRust2).catch(() => {});
           }
           const oldOffRoleId = getOfficerRoleIdForGuild(targetGuild.tag, config);
@@ -686,7 +706,7 @@ async function handleCommand(interaction, refreshServerStats) {
             await callerMember.roles.add(config.roles.caller);
           }
           // Garante permissão explícita no Auditório
-          const chAuditorio = await guild.channels.fetch('1565408234867662931').catch(() => null);
+          const chAuditorio = await getAuditorioChannel(guild, config);
           if (chAuditorio) {
             await chAuditorio.permissionOverwrites.edit(callerMember, {
               ViewChannel: true,
@@ -756,7 +776,7 @@ async function handleCommand(interaction, refreshServerStats) {
           if (otherCallerGuilds.length === 0 && config?.roles?.caller) {
             await callerMember.roles.remove(config.roles.caller).catch(() => {});
           }
-          const chAuditorio = await guild.channels.fetch('1565408234867662931').catch(() => null);
+          const chAuditorio = await getAuditorioChannel(guild, config);
           if (chAuditorio && otherCallerGuilds.length === 0) {
             await chAuditorio.permissionOverwrites.delete(callerMember).catch(() => {});
           }
@@ -988,7 +1008,7 @@ async function handleCommand(interaction, refreshServerStats) {
         '1. Clique no nome do servidor (seta no topo) ➔ **Configurações do Servidor**\n' +
         '2. No menu lateral, clique em **Ativar Comunidade** ➔ Começar\n' +
         '3. Em Canal de Regras, marque `#📌・regras-e-diretrizes` e no de Notificações marque `#📊・logs-do-bot` ➔ Concluir!\n\n' +
-        '*Obs: O canal de voz <#1565408234867662931> (`🎙️・Auditório ┃ Boss Geena`) já está configurado no modo palestra!*'
+        '*Obs: O canal de voz `🎙️・Auditório ┃ Boss Geena` já está configurado no modo palestra!*'
       );
     }
 
@@ -1032,10 +1052,7 @@ async function handleCommand(interaction, refreshServerStats) {
     let targetChannel = destinoOption;
 
     if (!targetChannel) {
-      const channels = await guild.channels.fetch();
-      targetChannel = channels.get('1565408234867662931') ||
-        channels.find(c => c && (c.type === ChannelType.GuildVoice || c.type === ChannelType.GuildStageVoice) && c.name.toLowerCase().includes('auditório')) ||
-        channels.find(c => c && (c.type === ChannelType.GuildVoice || c.type === ChannelType.GuildStageVoice) && c.name.toLowerCase().includes('auditorio'));
+      targetChannel = await getAuditorioChannel(guild, config);
     }
 
     if (!targetChannel || (targetChannel.type !== ChannelType.GuildVoice && targetChannel.type !== ChannelType.GuildStageVoice)) {
@@ -1046,7 +1063,7 @@ async function handleCommand(interaction, refreshServerStats) {
       await guild.members.fetch();
     } catch {}
 
-    const afkChannelId = config?.channels?.vozAfk || '1565139452773277716';
+    const afkChannelId = config?.channels?.vozAfk || null;
     const membersToMove = [];
     let alreadyInChannel = 0;
     let afkCount = 0;
@@ -1387,7 +1404,8 @@ async function handleCommand(interaction, refreshServerStats) {
     const nome = interaction.options.getString('nome').trim();
     const tag = interaction.options.getString('tag').toUpperCase().trim();
     const liderUser = interaction.options.getUser('lider');
-    const descricao = interaction.options.getString('descricao') || 'Legião oficial da comunidade Vampir.';
+    const servidor = interaction.options.getString('servidor') || 'Scarlet 2';
+    const descricao = interaction.options.getString('descricao') || 'Legião oficial da Coalizão Blackout.';
     const corInput = interaction.options.getString('cor') || '#9B59B6';
     const iconeUrl = interaction.options.getString('icone_url') || null;
     const validColor = parseHexColor(corInput);
@@ -1405,7 +1423,7 @@ async function handleCommand(interaction, refreshServerStats) {
       const liderMember = await guild.members.fetch(liderUser.id);
       if (liderMember) {
         await liderMember.roles.add(roleGuild);
-        const leadRoleId = getLeaderRoleIdForGuild(tag, config);
+        const leadRoleId = getLeaderRoleIdForGuild(servidor, config);
         if (leadRoleId) await liderMember.roles.add(leadRoleId);
         if (config?.roles?.validado) await liderMember.roles.add(config.roles.validado);
       }
@@ -1481,12 +1499,13 @@ async function handleCommand(interaction, refreshServerStats) {
 
       // Configura permissões nos canais da Coalizão para a nova guild
       try {
-        const comCatId = config?.categories?.comunidade || '1565129733208014879';
-        const catCom = await guild.channels.fetch(comCatId).catch(() => null);
-        if (catCom) await catCom.permissionOverwrites.edit(roleGuild.id, { ViewChannel: true }).catch(() => {});
+        const comCatId = config?.categories?.comunidade;
+        if (comCatId) {
+          const catCom = await guild.channels.fetch(comCatId).catch(() => null);
+          if (catCom) await catCom.permissionOverwrites.edit(roleGuild.id, { ViewChannel: true }).catch(() => {});
+        }
 
-        const auditorioId = '1565408234867662931';
-        const chAud = await guild.channels.fetch(auditorioId).catch(() => null);
+        const chAud = await getAuditorioChannel(guild, config);
         if (chAud) await chAud.permissionOverwrites.edit(roleGuild.id, { ViewChannel: true, Connect: true }).catch(() => {});
 
         if (config?.channels?.checkinGeena) {
@@ -1506,6 +1525,7 @@ async function handleCommand(interaction, refreshServerStats) {
         id: guildSlug,
         name: nome,
         tag,
+        server: servidor,
         leaderId: liderUser.id,
         roleId: roleGuild.id,
         categoryId: categoryGuild.id,
@@ -1519,6 +1539,7 @@ async function handleCommand(interaction, refreshServerStats) {
       };
 
       addGuild(newGuildData);
+      await syncRoleHierarchy(guild, config, getGuilds()).catch(() => {});
       if (typeof broadcastGuildsUpdate === 'function') broadcastGuildsUpdate();
       refreshServerStats(interaction.client).catch(() => {});
 
@@ -1901,14 +1922,10 @@ async function handleCommand(interaction, refreshServerStats) {
     await interaction.deferReply({ ephemeral: false });
 
     // Localizar canal do Auditório
-    const auditorioChannelId = '1565408234867662931';
-    let chAuditorio = guild.channels.cache.get(auditorioChannelId);
-    if (!chAuditorio) {
-      chAuditorio = await guild.channels.fetch(auditorioChannelId).catch(() => null);
-    }
+    const chAuditorio = await getAuditorioChannel(guild, config);
 
     if (!chAuditorio || !chAuditorio.isVoiceBased()) {
-      return interaction.editReply('❌ Canal de voz do Auditório (`1565408234867662931`) não foi encontrado.');
+      return interaction.editReply('❌ Canal de voz do Auditório não foi encontrado.');
     }
 
     const eventChoice = interaction.options.getString('evento');
@@ -2182,8 +2199,8 @@ async function handleCommand(interaction, refreshServerStats) {
 
     await interaction.deferReply({ ephemeral: true });
 
-    const chatLideresChannelId = config?.channels?.chatLideres || '1565129743748309002';
-    const chLideres = await guild.channels.fetch(chatLideresChannelId).catch(() => null);
+    const chatLideresChannelId = config?.channels?.chatLideres;
+    const chLideres = chatLideresChannelId ? await guild.channels.fetch(chatLideresChannelId).catch(() => null) : null;
 
     if (!chLideres) {
       return interaction.editReply(`❌ Canal de liderança não encontrado no servidor (\`${chatLideresChannelId}\`). Contate o administrador.`);
@@ -2317,8 +2334,12 @@ async function handleCommand(interaction, refreshServerStats) {
           await m.roles.remove(oficialRoleId).catch(() => {});
           modified = true;
         }
-        if (config?.roles?.oficialRust1 && m.roles.cache.has(config.roles.oficialRust1) && !allOfficerIds.has(m.id)) {
-          await m.roles.remove(config.roles.oficialRust1).catch(() => {});
+        if (config?.roles?.oficialScarlet2 && m.roles.cache.has(config.roles.oficialScarlet2) && !allOfficerIds.has(m.id)) {
+          await m.roles.remove(config.roles.oficialScarlet2).catch(() => {});
+          modified = true;
+        }
+        if (config?.roles?.oficialRust2 && m.roles.cache.has(config.roles.oficialRust2) && !allOfficerIds.has(m.id)) {
+          await m.roles.remove(config.roles.oficialRust2).catch(() => {});
           modified = true;
         }
 
@@ -2326,8 +2347,12 @@ async function handleCommand(interaction, refreshServerStats) {
           await m.roles.remove(liderRoleId).catch(() => {});
           modified = true;
         }
-        if (config?.roles?.liderRust1 && m.roles.cache.has(config.roles.liderRust1) && !allLeaderIds.has(m.id)) {
-          await m.roles.remove(config.roles.liderRust1).catch(() => {});
+        if (config?.roles?.liderScarlet2 && m.roles.cache.has(config.roles.liderScarlet2) && !allLeaderIds.has(m.id)) {
+          await m.roles.remove(config.roles.liderScarlet2).catch(() => {});
+          modified = true;
+        }
+        if (config?.roles?.liderRust2 && m.roles.cache.has(config.roles.liderRust2) && !allLeaderIds.has(m.id)) {
+          await m.roles.remove(config.roles.liderRust2).catch(() => {});
           modified = true;
         }
 

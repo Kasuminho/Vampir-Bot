@@ -30,12 +30,12 @@ function buildVoicePanelEmbed(guild, voiceChannels, guildsList) {
   }
 
   // 1. Canais Gerais / Comunidade
-  const comCatId = config?.categories?.comunidade || '1565129733208014879';
-  const generalChannels = channelData.filter(d => d.channel.parentId === comCatId);
+  const comCatId = config?.categories?.comunidade || null;
+  const generalChannels = comCatId ? channelData.filter(d => d.channel.parentId === comCatId) : [];
 
   // 2. Cúpula de Líderes
-  const lidCatId = config?.categories?.lideres || '1565129742309527603';
-  const leaderChannels = channelData.filter(d => d.channel.parentId === lidCatId);
+  const lidCatId = config?.categories?.lideres || null;
+  const leaderChannels = lidCatId ? channelData.filter(d => d.channel.parentId === lidCatId) : [];
 
   // 3. Guilds
   const guildChannels = [];
@@ -133,7 +133,7 @@ function buildVoicePanelEmbed(guild, voiceChannels, guildsList) {
  */
 async function ensureVoicePanelChannel(discordGuild) {
   const config = getServerConfig();
-  const comCatId = config?.categories?.comunidade || '1565129733208014879';
+  const comCatId = config?.categories?.comunidade || null;
 
   // Se já temos configurado, tenta buscar
   if (config?.channels?.painelCalls) {

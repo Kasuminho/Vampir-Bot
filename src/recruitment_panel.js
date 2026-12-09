@@ -19,25 +19,25 @@ function buildGuildEmbedAndRow(discordGuild, g, memberCount) {
 
   const isClosed = g.recruitmentStatus === 'closed';
   const statusVagas = isClosed
-    ? '🔴 **Fechado (Lotado)**'
+    ? '🔴 **Fechado / Closed**'
     : (g.vacancies !== undefined && g.vacancies !== null && String(g.vacancies).trim() !== ''
-        ? `🟢 **Aberto** (\`${g.vacancies} vagas\`)`
-        : '🟢 **Aberto** (`Vagas Abertas`)');
+        ? `🟢 **Aberto / Open** (\`${g.vacancies} slots\`)`
+        : '🟢 **Aberto / Open**');
 
   const guildEmbed = new EmbedBuilder()
     .setTitle(`[${g.tag}] ${g.name}`)
-    .setDescription(g.description || 'Legião parceira oficial da comunidade Vampir.')
+    .setDescription(g.description || 'Legião parceira oficial da Coalizão Blackout / Official Blackout Coalition Guild.')
     .setColor(embedColor)
     .addFields(
-      { name: '👑 Liderança', value: `<@${g.leaderId}>`, inline: true },
-      { name: '👥 Integrantes', value: `\`${memberCount} membros\``, inline: true },
+      { name: '👑 Liderança / Leadership', value: `<@${g.leaderId}>`, inline: true },
+      { name: '👥 Membros / Members', value: `\`${memberCount}\``, inline: true },
       { name: '🏷️ Tag', value: `\`[${g.tag}]\``, inline: true },
-      { name: '🚪 Vagas & Status', value: statusVagas, inline: true }
+      { name: '🚪 Vagas / Slots', value: statusVagas, inline: true }
     );
 
   if (g.recruitmentNotes && g.recruitmentNotes.trim().length > 0) {
     guildEmbed.addFields({
-      name: '📌 Requisitos da Guild',
+      name: '📌 Requisitos / Requirements',
       value: `*${g.recruitmentNotes}*`,
       inline: false
     });
@@ -45,14 +45,14 @@ function buildGuildEmbedAndRow(discordGuild, g, memberCount) {
 
   if (g.officerIds && g.officerIds.length > 0) {
     guildEmbed.addFields({
-      name: '🎖️ Staff / Oficiais',
+      name: '🎖️ Staff / Officers',
       value: g.officerIds.map(id => `<@${id}>`).join(' • '),
       inline: false
     });
   }
 
   guildEmbed
-    .setFooter({ text: `ID do Clã: ${g.id} • ${isClosed ? 'Recrutamento fechado no momento (apenas fila)' : 'Clique abaixo para ingressar'}` })
+    .setFooter({ text: `ID: ${g.id} • ${isClosed ? 'Recrutamento fechado (fila) / Closed (waitlist)' : 'Clique abaixo para aplicar / Click below to apply'}` })
     .setTimestamp();
 
   if (g.iconUrl && typeof g.iconUrl === 'string' && g.iconUrl.startsWith('http')) {
@@ -64,7 +64,7 @@ function buildGuildEmbedAndRow(discordGuild, g, memberCount) {
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`apply_guild_${g.id}`)
-      .setLabel(isClosed ? `⏳ Fila de Espera (${g.tag})` : `✉️ Aplicar para ${g.tag}`)
+      .setLabel(isClosed ? `⏳ Fila / Waitlist (${g.tag})` : `✉️ Aplicar / Apply (${g.tag})`)
       .setStyle(isClosed ? ButtonStyle.Secondary : ButtonStyle.Primary)
   );
 
@@ -79,27 +79,31 @@ async function renderRecruitmentPanel(discordGuild, targetChannel) {
   const badgeUrl = 'https://img.shields.io/endpoint.png?url=https%3A%2F%2Fhealthchecks.io%2Fb%2F2%2F2add8f15-a9ce-4fcc-8bd2-98fd09186060.shields&style=for-the-badge';
 
   const headerEmbed = new EmbedBuilder()
-    .setTitle('🩸 ─── COALIZÃO OFICIAL RUST 2 ┃ RECRUTAMENTO DE GUILDS ─── 🩸')
+    .setTitle('🩸 ─── COALIZÃO BLACKOUT ┃ RECRUTAMENTO / RECRUITMENT ─── 🩸')
     .setDescription(
-      'Bem-vindo ao centro oficial de recrutamento da **Coalizão Vampir**!\n\n' +
-      '### 🏰 Legiões da Coalizão Oficial:\n' +
-      registeredGuilds.map(g => `• ⚔️ **[${g.tag}] ${g.name}** (Liderança: <@${g.leaderId}>)`).join('\n') +
+      '🇧🇷 Bem-vindo ao centro oficial de recrutamento da **Coalizão Blackout**!\n' +
+      '🇺🇸 Welcome to the official **Blackout Coalition** guild recruitment center!\n\n' +
+      '### 🏰 Guilds / Legions:\n' +
+      (registeredGuilds.length > 0
+        ? registeredGuilds.map(g => `• ⚔️ **[${g.tag}] ${g.name}** — Liderança / Leader: <@${g.leaderId}>`).join('\n')
+        : '*Nenhuma guilda cadastrada ainda / No guilds registered yet.*') +
       '\n\n' +
       '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
-      '### 📋 Como Funciona a Candidatura:\n' +
-      '1. Escolha a legião desejada no catálogo abaixo e clique em **`✉️ Aplicar para [TAG]`**.\n' +
-      '2. Preencha seus dados de jogo (*Nick, Classe e Experiência*).\n' +
-      '3. Sua ficha é enviada diretamente e em tempo real para o canal privado da **Liderança da Guild**.\n' +
-      '4. O **Líder e os Oficiais** daquela legião específica são os únicos responsáveis por avaliar, entrevistar e aprovar sua entrada!\n\n' +
-      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
-      '### ⏳ Regra da Fila de Espera (4 Horas):\n' +
-      '• Caso a guild para a qual você aplicou **não responda em até 4 horas**, sua candidatura será transferida automaticamente para a **Fila de Espera Compartilhada da Coalizão**.\n' +
-      '• A partir desse momento, a liderança de **todas as outras guilds parceiras** terá acesso à sua ficha e poderá entrar em contato direto com você para convidá-lo!\n\n' +
-      '⚠️ *Apenas membros com tag de guild da Coalizão têm acesso ao Auditório de Bosses, Builds e salas táticas.*'
+      '### 🇧🇷 Como Funciona a Candidatura:\n' +
+      '1. Escolha a guilda abaixo e clique em **`✉️ Aplicar / Apply`**.\n' +
+      '2. Preencha seu Nick in-game, Classe, Level e Horários.\n' +
+      '3. O Líder e os Oficiais da guilda avaliam sua ficha e liberam seu acesso!\n' +
+      '• *Fila de Espera (4h): se não houver resposta em 4 horas, outras guildas da Coalizão podem convidá-lo.*\n\n' +
+      '### 🇺🇸 How to Apply:\n' +
+      '1. Pick a guild below and click **`✉️ Aplicar / Apply`**.\n' +
+      '2. Fill in your In-game Nick, Class, Level, and Playtimes.\n' +
+      '3. The Guild Leader & Officers will review your application and unlock your Discord access!\n' +
+      '• *Waitlist Rule (4h): if unanswered after 4 hours, other Coalition guilds may reach out to invite you.*\n\n' +
+      '⚠️ *Apenas membros aprovados têm acesso ao Auditório, Estratégias e Salas Táticas / Only approved members can access War Channels & Voice.*'
     )
     .setImage(badgeUrl)
     .setColor(Colors.DarkRed)
-    .setFooter({ text: 'Monitoramento de Uptime ativo • Selecione sua guild abaixo para aplicar' })
+    .setFooter({ text: 'Selecione sua guild abaixo / Select a guild below to apply' })
     .setTimestamp();
 
   let headerMsg = null;

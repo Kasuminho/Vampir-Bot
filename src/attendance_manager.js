@@ -218,7 +218,7 @@ async function setupAttendanceChannels(discordGuild) {
   await discordGuild.members.fetch().catch(() => {});
   const config = getServerConfig();
   const guildsList = getGuilds();
-  const comCatId = config?.categories?.comunidade || '1565129733208014879';
+  const comCatId = config?.categories?.comunidade || null;
 
   let configChanged = false;
   let guildsChanged = false;
@@ -329,7 +329,7 @@ async function setupAttendanceChannels(discordGuild) {
         name: '📊・painel-presenças',
         type: 0,
         parent: comCatId,
-        topic: '📊 Painel fluido de presenças em Bosses de Geena da Coalizão Vampir',
+        topic: '📊 Painel fluido de presenças em Bosses de Geena da Coalizão Blackout',
         permissionOverwrites: overwrites
       });
     }
@@ -471,18 +471,18 @@ async function renderOrUpdateCheckinBanner(discordGuild, targetChannel) {
     .setTitle(title)
     .setDescription(desc)
     .setColor(color)
-    .setFooter({ text: `Coalizão Vampir • ${windowStatus.isOpen ? 'Janela Ativa de 30 minutos' : 'Janela Fechada'}` })
+    .setFooter({ text: `Coalizão Vampir • ${windowStatus.isOpen ? 'Janela Ativa / Active (30m)' : 'Fechado / Closed'}` })
     .setTimestamp();
 
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId('btn_start_checkin')
-      .setLabel(windowStatus.isOpen ? '📍 Marcar Presença Agora' : '📍 Marcar Presença (Fechado)')
+      .setLabel(windowStatus.isOpen ? '📍 Check-in Agora / Now' : '📍 Check-in (Fechado / Closed)')
       .setStyle(windowStatus.isOpen ? ButtonStyle.Success : ButtonStyle.Secondary)
       .setEmoji(windowStatus.isOpen ? '📸' : '🔒'),
     new ButtonBuilder()
       .setCustomId('btn_my_attendance')
-      .setLabel('🔍 Minhas Presenças')
+      .setLabel('🔍 Minhas Presenças / My DKP')
       .setStyle(ButtonStyle.Primary)
       .setEmoji('📊')
   );

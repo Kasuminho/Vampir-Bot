@@ -68,9 +68,9 @@ async function handleModal(interaction) {
     if (existingGuild && existingGuild.id !== targetGuild.id) {
       return interaction.editReply({
         content:
-          `⛔ **Inscrição Não Permitida!**\n\n` +
-          `Você já é membro registrado da guild **[${existingGuild.tag}] ${existingGuild.name}**.\n` +
-          `Para trocar de legião dentro da Coalizão, utilize o fluxo oficial de **Transferência de Guild** no canal comunitário de transferências ou alinhe previamente com sua liderança.`
+          `⛔ **Inscrição Não Permitida / Application Blocked!**\n\n` +
+          `🇧🇷 Você já pertence à guild **[${existingGuild.tag}] ${existingGuild.name}**. Use o canal de **Transferência de Guild** para trocar.\n` +
+          `🇺🇸 You are already in **[${existingGuild.tag}] ${existingGuild.name}**. Please use the **Guild Transfer** channel to switch.`
       }).catch(() => {});
     }
 
@@ -159,9 +159,9 @@ async function handleModal(interaction) {
 
     return interaction.editReply({
       content:
-        `✅ **Sua candidatura para a guild [${targetGuild.tag}] ${targetGuild.name} foi enviada com sucesso!**\n\n` +
-        `A liderança da legião foi notificada e analisará sua ficha. Assim que sua inscrição for aprovada, ` +
-        `você receberá uma notificação na sua DM e todos os canais da comunidade serão desbloqueados!`
+        `✅ **Candidatura enviada / Application submitted!** (**[${targetGuild.tag}] ${targetGuild.name}**)\n\n` +
+        `🇧🇷 A liderança da guilda foi notificada. Assim que for aprovado, você receberá uma DM e todos os canais serão liberados!\n` +
+        `🇺🇸 Guild leadership has been notified. Once approved, you will receive a DM and all Discord channels will be unlocked!`
     }).catch(err => console.warn('[MODAL] Falha ao enviar editReply:', err.message));
   }
 
@@ -278,9 +278,10 @@ async function handleModal(interaction) {
     }
 
     // 3. Notificar o canal comunitário de transferências
-    const chTransferenciaId = config?.channels?.transferencia || '1566519973684187199';
-    try {
-      const chTransferencia = await guild.channels.fetch(chTransferenciaId).catch(() => null);
+    const chTransferenciaId = config?.channels?.transferencia;
+    if (chTransferenciaId) {
+      try {
+        const chTransferencia = await guild.channels.fetch(chTransferenciaId).catch(() => null);
       if (chTransferencia) {
         await chTransferencia.send({
           embeds: [
@@ -298,6 +299,7 @@ async function handleModal(interaction) {
         }).catch(() => {});
       }
     } catch {}
+    }
 
     // 4. Log geral
     if (config?.channels?.logs) {
@@ -579,8 +581,11 @@ async function handleModal(interaction) {
         if (config?.roles?.oficial && targetMember.roles.cache.has(config.roles.oficial)) {
           await targetMember.roles.remove(config.roles.oficial).catch(() => {});
         }
-        if (config?.roles?.oficialRust1 && targetMember.roles.cache.has(config.roles.oficialRust1)) {
-          await targetMember.roles.remove(config.roles.oficialRust1).catch(() => {});
+        if (config?.roles?.oficialScarlet2 && targetMember.roles.cache.has(config.roles.oficialScarlet2)) {
+          await targetMember.roles.remove(config.roles.oficialScarlet2).catch(() => {});
+        }
+        if (config?.roles?.oficialRust2 && targetMember.roles.cache.has(config.roles.oficialRust2)) {
+          await targetMember.roles.remove(config.roles.oficialRust2).catch(() => {});
         }
       }
     }
@@ -727,8 +732,8 @@ async function handleModal(interaction) {
       return interaction.editReply({ content: '❌ Usuário não encontrado no Discord.' });
     }
 
-    const chatLideresChannelId = config?.channels?.chatLideres || '1565129743748309002';
-    const chLideres = await guild.channels.fetch(chatLideresChannelId).catch(() => null);
+    const chatLideresChannelId = config?.channels?.chatLideres;
+    const chLideres = chatLideresChannelId ? await guild.channels.fetch(chatLideresChannelId).catch(() => null) : null;
 
     if (!chLideres) {
       return interaction.editReply({ content: `❌ Canal de liderança não encontrado no servidor (\`${chatLideresChannelId}\`). Contate o Administrador.` });

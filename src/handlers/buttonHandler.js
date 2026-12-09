@@ -80,22 +80,20 @@ async function handleButton(interaction, refreshServerStats) {
 
     if (!userGuild) {
       return interaction.reply({
-        content: '❌ **Acesso Negado:** Apenas membros com cargo de uma das 7 guilds da Coalizão podem marcar presença!',
+        content: '❌ **Acesso Negado / Access Denied:** Apenas membros com cargo de uma guilda da Coalizão podem marcar presença! / Only Coalition guild members can check in.',
         ephemeral: true
       });
     }
 
     const embedGuide = new EmbedBuilder()
-      .setTitle('📸 Como Marcar Presença em Geena')
+      .setTitle('📸 Check-in Geena (PT / EN)')
       .setDescription(
-        `Olá <@${interaction.user.id}>! Sua guild identificada: **[${userGuild.tag}] ${userGuild.name}**\n\n` +
-        `Para registrar sua presença com print, use o comando abaixo:\n\n` +
-        `### ⌨️ Comando:\n` +
-        `\`\`\`\n/presenca print:[anexe seu print]\n\`\`\`\n` +
-        `• **Basta anexar o print!** Por padrão, sua presença é computada automaticamente como **Titular** (seu próprio boneco).\n` +
-        `• **Caso seja Piloto:** Preencha o campo opcional \`dono:\` marcando o Discord do Dono do Personagem!\n\n` +
-        `💡 *Se o Discord exibir "Comando desatualizado", basta dar **Ctrl + R** no Discord para recarregar o cache de comandos!*\n\n` +
-        `*Após enviar, sua liderança receberá o comprovante no canal interno de validação.*`
+        `Olá / Hello <@${interaction.user.id}>! Guild: **[${userGuild.tag}] ${userGuild.name}**\n\n` +
+        `### ⌨️ Comando / Command:\n` +
+        `\`\`\`\n/presenca print:[anexe seu print / attach screenshot]\n\`\`\`\n` +
+        `🇧🇷 **PT-BR:** Basta anexar o print! Por padrão conta como **Titular**. Se for Piloto, preencha \`dono:\` marcando o dono da conta.\n` +
+        `🇺🇸 **EN:** Just attach your screenshot! Defaults to **Main**. If piloting someone else's account, fill \`dono:\` tagging the account owner.\n\n` +
+        `💡 *Se der "Comando desatualizado", pressione **Ctrl + R** no Discord. / Press **Ctrl + R** if Discord shows outdated command.*`
       )
       .setColor(Colors.Green)
       .setFooter({ text: 'Coalizão Vampir • Check-in de Geena' });
@@ -234,7 +232,7 @@ async function handleButton(interaction, refreshServerStats) {
     if (existingGuild) {
       if (existingGuild.id === targetGuild.id) {
         return interaction.reply({
-          content: `⚠️ Você já é integrante da guild **[${targetGuild.tag}] ${targetGuild.name}**!`,
+          content: `⚠️ Você já faz parte da guild **[${targetGuild.tag}] ${targetGuild.name}**! / You are already a member of **[${targetGuild.tag}] ${targetGuild.name}**!`,
           ephemeral: true
         });
       }
@@ -243,38 +241,36 @@ async function handleButton(interaction, refreshServerStats) {
       const rowTransfer = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
           .setCustomId('btn_open_transfer_modal')
-          .setLabel('🔄 Solicitar Transferência de Guild')
+          .setLabel('🔄 Transferir / Transfer Guild')
           .setStyle(ButtonStyle.Primary)
       );
 
       return interaction.reply({
         content:
-          `⛔ **Inscrição Não Permitida!**\n\n` +
-          `Você já é membro registrado da guild **[${existingGuild.tag}] ${existingGuild.name}**.\n` +
-          `Na Coalizão Vampir, **não é permitido aplicar diretamente para outra guild** enquanto você já possui tag de uma legião aliada.\n\n` +
-          `📌 **Para trocar de guild**, você deve utilizar o fluxo oficial de **Transferência de Guild**, onde a liderança da **[${targetGuild.tag}]** e a sua liderança atual alinham a mudança sem atritos.\n\n` +
-          `Clique no botão abaixo para abrir seu pedido de transferência:`,
+          `⛔ **Inscrição Não Permitida / Application Blocked!**\n\n` +
+          `🇧🇷 Você já é membro da guild **[${existingGuild.tag}] ${existingGuild.name}**. Para trocar de guilda na Coalizão, use o fluxo de **Transferência de Guild**.\n` +
+          `🇺🇸 You are already a member of **[${existingGuild.tag}] ${existingGuild.name}**. To switch guilds within the Coalition, please use the **Guild Transfer** flow below:`,
         components: [rowTransfer],
         ephemeral: true
       });
     }
 
-    // Criação do Modal de Aplicação
+    // Criação do Modal de Aplicação (Bilíngue PT / EN)
     const modal = new ModalBuilder()
       .setCustomId(`modal_apply_${targetGuild.id}`)
-      .setTitle(`Ficha: [${targetGuild.tag}] ${targetGuild.name}`.slice(0, 45));
+      .setTitle(`Apply / Ficha: [${targetGuild.tag}] ${targetGuild.name}`.slice(0, 45));
 
     const inputNick = new TextInputBuilder()
       .setCustomId('nick')
-      .setLabel('Seu Nick exato in-game no Vampir:')
+      .setLabel('Nick in-game / In-game Nick (Vampir):')
       .setStyle(TextInputStyle.Short)
-      .setPlaceholder('Ex: VampirSlayer_BR')
+      .setPlaceholder('Ex: VampirSlayer')
       .setRequired(true)
       .setMaxLength(50);
 
     const inputClasse = new TextInputBuilder()
       .setCustomId('classe')
-      .setLabel('Classe / Build pretendida:')
+      .setLabel('Classe / Class & Build:')
       .setStyle(TextInputStyle.Short)
       .setPlaceholder('Ex: Bloodstained / Melee Sustain')
       .setRequired(true)
@@ -282,17 +278,17 @@ async function handleButton(interaction, refreshServerStats) {
 
     const inputHorario = new TextInputBuilder()
       .setCustomId('horarios')
-      .setLabel('Level atual e horários que você joga:')
+      .setLabel('Level & Horários / Level & Playtimes:')
       .setStyle(TextInputStyle.Paragraph)
-      .setPlaceholder('Ex: Level 45, disponível todos os dias das 19h às 23h.')
+      .setPlaceholder('Ex: Lv 45, online 19:00 - 23:00 BRT / UTC-3')
       .setRequired(true)
       .setMaxLength(300);
 
     const inputSobre = new TextInputBuilder()
       .setCustomId('sobre')
-      .setLabel('Experiência prévia / Por que essa guild?')
+      .setLabel('Experiência / Experience (Optional):')
       .setStyle(TextInputStyle.Paragraph)
-      .setPlaceholder('Fale um pouco sobre seu histórico em MMOs/RPGs.')
+      .setPlaceholder('Conte sua experiência em MMOs / Tell us about your MMO experience.')
       .setRequired(false)
       .setMaxLength(500);
 
@@ -358,12 +354,11 @@ async function handleButton(interaction, refreshServerStats) {
           await candidateMember.send({
             embeds: [
               new EmbedBuilder()
-                .setTitle('🎉 PARABÉNS! SUA APLICAÇÃO FOI APROVADA!')
+                .setTitle('🎉 APROVADO / APPLICATION APPROVED!')
                 .setDescription(
-                  `Você foi aceito na guild **[${targetGuild?.tag}] ${targetGuild?.name}**!\n\n` +
-                  `✅ Seus cargos foram liberados.\n` +
-                  `🌐 O acesso a todos os canais do servidor **${guild.name}** agora está aberto para você.\n\n` +
-                  `*Seja bem-vindo e bom jogo!*`
+                  `🇧🇷 Você foi aceito na guild **[${targetGuild?.tag}] ${targetGuild?.name}**! Seus cargos e canais em **${guild.name}** foram liberados.\n\n` +
+                  `🇺🇸 You have been accepted into **[${targetGuild?.tag}] ${targetGuild?.name}**! Your roles and channels in **${guild.name}** are now unlocked.\n\n` +
+                  `*Bem-vindo / Welcome!*`
                 )
                 .setColor(Colors.Green)
                 .setTimestamp()
@@ -458,10 +453,10 @@ async function handleButton(interaction, refreshServerStats) {
         await candidateUser.send({
           embeds: [
             new EmbedBuilder()
-              .setTitle('Candidatura Não Aprovada')
+              .setTitle('Candidatura Não Aprovada / Application Declined')
               .setDescription(
-                `Olá! Informamos que sua candidatura para a guild **[${targetGuild?.tag}] ${targetGuild?.name}** não foi aceita no momento.\n\n` +
-                `Você é livre para tentar se candidatar a outra legião parceira no canal de recrutamento.`
+                `🇧🇷 Sua candidatura para **[${targetGuild?.tag}] ${targetGuild?.name}** não foi aceita no momento. Você pode aplicar para outra guilda no canal de recrutamento.\n\n` +
+                `🇺🇸 Your application to **[${targetGuild?.tag}] ${targetGuild?.name}** was not accepted at this time. Feel free to apply to another guild in the recruitment channel.`
               )
               .setColor(Colors.Red)
               .setTimestamp()
@@ -608,9 +603,9 @@ async function handleButton(interaction, refreshServerStats) {
     });
 
     // 4. Anunciar no canal de transferências
-    const chTransferenciaId = config?.channels?.transferencia || '1566519973684187199';
+    const chTransferenciaId = config?.channels?.transferencia;
     try {
-      const chTransferencia = await guild.channels.fetch(chTransferenciaId).catch(() => null);
+      const chTransferencia = chTransferenciaId ? await guild.channels.fetch(chTransferenciaId).catch(() => null) : null;
       if (chTransferencia) {
         await chTransferencia.send({
           embeds: [
@@ -743,9 +738,11 @@ async function handleButton(interaction, refreshServerStats) {
       interaction.member.permissions.has(PermissionFlagsBits.Administrator);
     const isStaff = isMasterAdmin || (config?.roles?.staff && interaction.member.roles.cache.has(config.roles.staff));
     const isLider = (config?.roles?.lider && interaction.member.roles.cache.has(config.roles.lider)) ||
-      (config?.roles?.liderRust1 && interaction.member.roles.cache.has(config.roles.liderRust1));
+      (config?.roles?.liderScarlet2 && interaction.member.roles.cache.has(config.roles.liderScarlet2)) ||
+      (config?.roles?.liderRust2 && interaction.member.roles.cache.has(config.roles.liderRust2));
     const isOficial = (config?.roles?.oficial && interaction.member.roles.cache.has(config.roles.oficial)) ||
-      (config?.roles?.oficialRust1 && interaction.member.roles.cache.has(config.roles.oficialRust1));
+      (config?.roles?.oficialScarlet2 && interaction.member.roles.cache.has(config.roles.oficialScarlet2)) ||
+      (config?.roles?.oficialRust2 && interaction.member.roles.cache.has(config.roles.oficialRust2));
 
     if (!isStaff && !isLider && !isOficial) {
       return interaction.reply({
@@ -840,19 +837,19 @@ async function handleButton(interaction, refreshServerStats) {
 
     // 5. Postar Anúncio Oficial no canal de anúncios (#anúncios)
     try {
-      const anunciosChannelId = config?.channels?.anuncios || '1565129734508118188';
-      const chAnuncios = await guild.channels.fetch(anunciosChannelId).catch(() => null);
+      const anunciosChannelId = config?.channels?.anuncios;
+      const chAnuncios = anunciosChannelId ? await guild.channels.fetch(anunciosChannelId).catch(() => null) : null;
       if (chAnuncios) {
         const publicEmbed = new EmbedBuilder()
           .setTitle('⚖️ COMUNICADO OFICIAL — EXPURGO & BANIMENTO DA COALIZÃO')
           .setDescription(
-            `Informamos a todos os membros e guildas parceiras que o jogador <@${banReq.target_user_id}> (\`${banReq.target_user_tag || banReq.target_user_id}\`) foi **banido permanentemente** do Discord e expulso de todas as frentes da Coalizão Vampir.\n\n` +
+            `Informamos a todos os membros e guildas parceiras que o jogador <@${banReq.target_user_id}> (\`${banReq.target_user_tag || banReq.target_user_id}\`) foi **banido permanentemente** do Discord e expulso de todas as frentes da Coalizão Blackout.\n\n` +
             `**Motivo:** ${banReq.reason}\n\n` +
             `⚠️ **DIRETRIZ GERAL PARA TODAS AS GUILDAS:**\n` +
             `Este indivíduo está **terminantemente proibido** de ingressar em qualquer guilda integrante da Coalizão. Caso seja avistado no jogo em áreas neutras, de disputa ou Geena, é considerado **Inimigo / KOS (Kill on Sight)** irrevogável.`
           )
           .setColor(Colors.DarkRed)
-          .setFooter({ text: 'Decisão oficial do Conselho de Líderes & Staff Vampir' })
+          .setFooter({ text: 'Decisão oficial do Conselho de Líderes & Staff' })
           .setTimestamp();
 
         await chAnuncios.send({
@@ -866,8 +863,8 @@ async function handleButton(interaction, refreshServerStats) {
 
     // 6. Log no canal de logs
     try {
-      const logsChannelId = config?.channels?.logs || '1565129751490990260';
-      const chLogs = await guild.channels.fetch(logsChannelId).catch(() => null);
+      const logsChannelId = config?.channels?.logs;
+      const chLogs = logsChannelId ? await guild.channels.fetch(logsChannelId).catch(() => null) : null;
       if (chLogs) {
         const logEmbed = new EmbedBuilder()
           .setTitle('🔨 [LOG] Banimento Executado')
@@ -911,7 +908,8 @@ async function handleButton(interaction, refreshServerStats) {
       interaction.member.permissions.has(PermissionFlagsBits.Administrator);
     const isStaff = isMasterAdmin || (config?.roles?.staff && interaction.member.roles.cache.has(config.roles.staff));
     const isLider = (config?.roles?.lider && interaction.member.roles.cache.has(config.roles.lider)) ||
-      (config?.roles?.liderRust1 && interaction.member.roles.cache.has(config.roles.liderRust1));
+      (config?.roles?.liderScarlet2 && interaction.member.roles.cache.has(config.roles.liderScarlet2)) ||
+      (config?.roles?.liderRust2 && interaction.member.roles.cache.has(config.roles.liderRust2));
     const isRequester = interaction.user.id === banReq.requested_by_id;
 
     if (!isRequester && !isStaff && !isLider) {
@@ -1021,23 +1019,22 @@ async function handleButton(interaction, refreshServerStats) {
     // 2. GUIA RÁPIDO DE COMANDOS DE LIDERANÇA
     if (customId.startsWith('btn_gp_help_')) {
       const helpEmbed = new EmbedBuilder()
-        .setTitle(`📖 Guia de Comandos da Liderança ┃ [${targetGuild.tag}]`)
+        .setTitle(`📖 Comandos da Liderança / Leadership Commands ┃ [${targetGuild.tag}]`)
         .setDescription(
-          `Comandos oficiais disponíveis para o Líder e Oficiais de **[${targetGuild.tag}] ${targetGuild.name}**:\n\n` +
-          `### 👥 Gestão de Membros & Staff:\n` +
-          `• \`/guild-staff acao:adicionar usuario:@membro tag:${targetGuild.tag}\` — Nomeia um novo Oficial da guild.\n` +
-          `• \`/guild-staff acao:remover usuario:@membro tag:${targetGuild.tag}\` — Remove um Oficial da guild.\n` +
-          `• \`/guild-staff acao:listar tag:${targetGuild.tag}\` — Lista todos os oficiais cadastrados.\n` +
-          `• \`/guild-callers acao:adicionar usuario:@membro tag:${targetGuild.tag}\` — Nomeia Shout Caller da guild.\n` +
-          `• \`/guild-remover usuario:@membro motivo:[motivo] tag:${targetGuild.tag}\` — Remove e revoga cargos de um membro.\n\n` +
-          `### ⚖️ Moderação & Coalizão:\n` +
-          `• \`/solicitar-ban usuario:@infrator motivo:[motivo] evidencias:[links]\` — Abre processo de banimento na Cúpula.\n` +
-          `• \`/editar-guild tag:${targetGuild.tag} [nova_tag] [cor] [descricao] [icone_url]\` — Edita dados da guild via chat.\n` +
-          `• \`/painel-guild tag:${targetGuild.tag}\` — Recarrega e publica este Painel de Gestão no canal.\n\n` +
-          `*💡 Dica: Você também pode usar os botões interativos deste painel para executar a maioria dessas ações instantaneamente por formulário!*`
+          `Comandos disponíveis / Available commands for **[${targetGuild.tag}] ${targetGuild.name}**:\n\n` +
+          `### 👥 Membros & Staff / Members & Staff:\n` +
+          `• \`/guild-staff acao:adicionar usuario:@member tag:${targetGuild.tag}\` — Add Officer / Nomear Oficial\n` +
+          `• \`/guild-staff acao:remover usuario:@member tag:${targetGuild.tag}\` — Remove Officer / Remover Oficial\n` +
+          `• \`/guild-staff acao:listar tag:${targetGuild.tag}\` — List Officers / Listar Oficiais\n` +
+          `• \`/guild-callers acao:adicionar usuario:@member tag:${targetGuild.tag}\` — Add Shout Caller\n` +
+          `• \`/guild-remover usuario:@member motivo:[reason] tag:${targetGuild.tag}\` — Kick from Guild / Remover Membro\n\n` +
+          `### ⚖️ Moderação & Guild / Moderation & Settings:\n` +
+          `• \`/solicitar-ban usuario:@user motivo:[reason] evidencias:[links]\` — Request Coalition Ban\n` +
+          `• \`/editar-guild tag:${targetGuild.tag} [nova_tag] [cor] [descricao] [icone_url]\` — Edit Guild Info\n` +
+          `• \`/painel-guild tag:${targetGuild.tag}\` — Refresh this Panel / Atualizar este Painel`
         )
         .setColor(parseHexColor(targetGuild.color))
-        .setFooter({ text: 'Coalizão Vampir • Painel de Gestão de Guildas' });
+        .setFooter({ text: 'Coalizão Blackout • Guild Management' });
 
       return interaction.reply({ embeds: [helpEmbed], ephemeral: true });
     }
@@ -1046,11 +1043,11 @@ async function handleButton(interaction, refreshServerStats) {
     if (customId.startsWith('btn_gp_edit_info_')) {
       const modal = new ModalBuilder()
         .setCustomId(`modal_gp_edit_info_${targetGuild.id}`)
-        .setTitle(`Editar: [${targetGuild.tag}] ${targetGuild.name}`.slice(0, 45));
+        .setTitle(`Edit / Editar: [${targetGuild.tag}] ${targetGuild.name}`.slice(0, 45));
 
       const inputNome = new TextInputBuilder()
         .setCustomId('nome')
-        .setLabel('Nome Oficial da Guild')
+        .setLabel('Nome da Guild / Guild Name')
         .setStyle(TextInputStyle.Short)
         .setValue(targetGuild.name || '')
         .setMaxLength(40)
@@ -1058,7 +1055,7 @@ async function handleButton(interaction, refreshServerStats) {
 
       const inputTag = new TextInputBuilder()
         .setCustomId('tag')
-        .setLabel('Sigla / Tag (ex: OLP, NOM, NGF)')
+        .setLabel('Tag (ex: NOM, DRK)')
         .setStyle(TextInputStyle.Short)
         .setValue(targetGuild.tag || '')
         .setMaxLength(8)
@@ -1066,7 +1063,7 @@ async function handleButton(interaction, refreshServerStats) {
 
       const inputDescricao = new TextInputBuilder()
         .setCustomId('descricao')
-        .setLabel('Descrição Pública / Foco da Guild')
+        .setLabel('Descrição / Public Description')
         .setStyle(TextInputStyle.Paragraph)
         .setValue(targetGuild.description || '')
         .setMaxLength(400)
@@ -1074,7 +1071,7 @@ async function handleButton(interaction, refreshServerStats) {
 
       const inputCor = new TextInputBuilder()
         .setCustomId('cor')
-        .setLabel('Cor Hexadecimal (ex: #9B59B6)')
+        .setLabel('Cor Hex / Hex Color (ex: #9B59B6)')
         .setStyle(TextInputStyle.Short)
         .setValue(targetGuild.color || '#9B59B6')
         .setMaxLength(7)
@@ -1082,7 +1079,7 @@ async function handleButton(interaction, refreshServerStats) {
 
       const inputIcone = new TextInputBuilder()
         .setCustomId('icone')
-        .setLabel('URL da Imagem / Brasão da Guild (opcional)')
+        .setLabel('URL do Ícone / Icon URL (optional)')
         .setStyle(TextInputStyle.Short)
         .setValue(targetGuild.iconUrl || '')
         .setRequired(false);
@@ -1102,11 +1099,11 @@ async function handleButton(interaction, refreshServerStats) {
     if (customId.startsWith('btn_gp_edit_vagas_')) {
       const modal = new ModalBuilder()
         .setCustomId(`modal_gp_edit_vagas_${targetGuild.id}`)
-        .setTitle(`Vagas: [${targetGuild.tag}]`.slice(0, 45));
+        .setTitle(`Slots / Vagas: [${targetGuild.tag}]`.slice(0, 45));
 
       const inputStatus = new TextInputBuilder()
         .setCustomId('status')
-        .setLabel('Recrutamento (ABERTO ou FECHADO)')
+        .setLabel('Status (ABERTO/OPEN ou FECHADO/CLOSED)')
         .setStyle(TextInputStyle.Short)
         .setValue(targetGuild.recruitmentStatus === 'closed' ? 'FECHADO' : 'ABERTO')
         .setMaxLength(10)
@@ -1114,7 +1111,7 @@ async function handleButton(interaction, refreshServerStats) {
 
       const inputVagas = new TextInputBuilder()
         .setCustomId('vagas')
-        .setLabel('Quantidade de Vagas (ex: 5, 10 ou 0)')
+        .setLabel('Vagas / Open Slots (ex: 5, 10, 0)')
         .setStyle(TextInputStyle.Short)
         .setValue(targetGuild.vacancies !== undefined && targetGuild.vacancies !== null ? String(targetGuild.vacancies) : '5')
         .setMaxLength(10)
@@ -1122,10 +1119,10 @@ async function handleButton(interaction, refreshServerStats) {
 
       const inputRequisitos = new TextInputBuilder()
         .setCustomId('requisitos')
-        .setLabel('Requisitos / Foco do Recrutamento')
+        .setLabel('Requisitos / Recruitment Requirements')
         .setStyle(TextInputStyle.Paragraph)
         .setValue(targetGuild.recruitmentNotes || '')
-        .setPlaceholder('Ex: Foco em PvP, Level 50+, presença em Geena...')
+        .setPlaceholder('Ex: PvP focus, Lv 50+, Geena attendance...')
         .setMaxLength(350)
         .setRequired(false);
 
@@ -1142,20 +1139,20 @@ async function handleButton(interaction, refreshServerStats) {
     if (customId.startsWith('btn_gp_kick_')) {
       const modal = new ModalBuilder()
         .setCustomId(`modal_gp_kick_${targetGuild.id}`)
-        .setTitle(`Remover Membro de [${targetGuild.tag}]`.slice(0, 45));
+        .setTitle(`Kick / Remover: [${targetGuild.tag}]`.slice(0, 45));
 
       const inputUser = new TextInputBuilder()
         .setCustomId('usuario')
-        .setLabel('ID do Discord ou @menção do Jogador')
+        .setLabel('Discord ID ou @menção / @mention')
         .setStyle(TextInputStyle.Short)
-        .setPlaceholder('Ex: 123456789012345678 ou @jogador')
+        .setPlaceholder('Ex: 123456789012345678 or @player')
         .setRequired(true);
 
       const inputMotivo = new TextInputBuilder()
         .setCustomId('motivo')
-        .setLabel('Motivo do Desligamento')
+        .setLabel('Motivo / Reason')
         .setStyle(TextInputStyle.Paragraph)
-        .setPlaceholder('Ex: Inatividade sem justificativa, conduta inadequada, saída amigável...')
+        .setPlaceholder('Ex: Inactivity, misconduct, left guild...')
         .setRequired(true);
 
       modal.addComponents(
@@ -1170,27 +1167,27 @@ async function handleButton(interaction, refreshServerStats) {
     if (customId.startsWith('btn_gp_ban_')) {
       const modal = new ModalBuilder()
         .setCustomId(`modal_gp_ban_${targetGuild.id}`)
-        .setTitle(`Solicitar Ban: [${targetGuild.tag}]`.slice(0, 45));
+        .setTitle(`Request Ban / Ban: [${targetGuild.tag}]`.slice(0, 45));
 
       const inputUser = new TextInputBuilder()
         .setCustomId('usuario')
-        .setLabel('ID do Discord ou @menção do Infrator')
+        .setLabel('Discord ID ou @menção / @mention')
         .setStyle(TextInputStyle.Short)
-        .setPlaceholder('Ex: 123456789012345678 ou @infrator')
+        .setPlaceholder('Ex: 123456789012345678 or @user')
         .setRequired(true);
 
       const inputMotivo = new TextInputBuilder()
         .setCustomId('motivo')
-        .setLabel('Motivo Detalhado da Denúncia')
+        .setLabel('Motivo / Detailed Reason')
         .setStyle(TextInputStyle.Paragraph)
-        .setPlaceholder('Ex: Traição em Geena, roubo de itens, quebra de conduta grave...')
+        .setPlaceholder('Ex: Betrayal, scam, rule breaking...')
         .setRequired(true);
 
       const inputEvidencias = new TextInputBuilder()
         .setCustomId('evidencias')
-        .setLabel('Links de Prints / Provas / Logs')
+        .setLabel('Provas / Evidence Links (Optional)')
         .setStyle(TextInputStyle.Paragraph)
-        .setPlaceholder('Cole links diretos de imagens, vídeos ou histórico comprovatório...')
+        .setPlaceholder('Paste screenshot/video links...')
         .setRequired(false);
 
       modal.addComponents(

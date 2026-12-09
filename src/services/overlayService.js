@@ -19,15 +19,18 @@ const {
 
 const { getServerConfig, getGuilds } = require('../data_manager');
 
-// --- ROLES BASE (VAMPIR - RUST 2) ---
-const ROLES = {
-  WAR_COMMANDER: '1570146588893122621',  // Comandante de Guerra
-  STAFF_ADMIN: '1565129720444485662',     // [🛡️] Staff / Admin
-  SHOUT_CALLER: '1566152015795458120',    // [📢] Shout Caller
-  GUILD_LEADER: '1565129721606574103',    // [👑] Líder de Guild
-  GUILD_OFFICER: '1565895782174040124',   // [🎖️] Oficial de Guild
-  VALIDATED_PLAYER: '1565129722961207388' // [⚔️] Player Validado
-};
+// --- ROLES BASE (DINÂMICOS VIA POSTGRESQL) ---
+function getRoles() {
+  const r = getServerConfig()?.roles || {};
+  return {
+    WAR_COMMANDER: r.comandante || null,
+    STAFF_ADMIN: r.staff || null,
+    SHOUT_CALLER: r.caller || null,
+    GUILD_LEADERS: [r.lider, r.liderScarlet2, r.liderRust2].filter(Boolean),
+    GUILD_OFFICERS: [r.oficial, r.oficialScarlet2, r.oficialRust2].filter(Boolean),
+    VALIDATED_PLAYER: r.validado || null
+  };
+}
 
 // --- CONFIGURATION ---
 const PORT = process.env.OVERLAY_PORT || process.env.PORT || 3000;
@@ -53,13 +56,27 @@ const TACTICAL_COLORS = [
   '#16a085'  // Jade
 ];
 
+function normalizeServerName(server) {
+  const s = (server || '').toLowerCase();
+  if (s.includes('scarlet') || s.includes('1')) return 'Scarlet 2';
+  return 'Rust 2';
+}
+
+function getGuildTagsForServer(serverKey) {
+  const target = serverKey === 'scarlet2' ? 'Scarlet 2' : 'Rust 2';
+  return getGuilds()
+    .filter(g => normalizeServerName(g.server) === target)
+    .map(g => g.tag)
+    .filter(Boolean);
+}
+
 function getTacticalGuilds() {
   const registered = getGuilds();
   return registered.map((g, idx) => ({
     id: g.tag,
     tag: g.tag,
     name: `[${g.tag}] ${g.name}`,
-    server: g.server || (['CHP', 'SPF', 'TRANS'].includes(g.tag) ? 'Rust 1' : 'Rust 2'),
+    server: normalizeServerName(g.server),
     color: (g.color && g.color.toLowerCase() !== '#9b59b6') ? g.color : TACTICAL_COLORS[idx % TACTICAL_COLORS.length]
   }));
 }
@@ -72,8 +89,8 @@ let battleState = {
   deadBosses: {}, // { bossId: timestamp }
   callGeral: null, // { bossId, bossName, author }
   serverCalls: {
-    rust1: null, // { bossId, bossName, mapId, author, timestamp }
-    rust2: null  // { bossId, bossName, mapId, author, timestamp }
+    scarlet2: null, // { bossId, bossName, mapId, author, timestamp }
+    rust2: null     // { bossId, bossName, mapId, author, timestamp }
   }
 };
 
@@ -138,20 +155,21 @@ function watchTunnelLog() {
 function evaluateMemberPermissions(member) {
   const roleIds = member.roles.cache.map(r => r.id);
   const guilds = getGuilds();
+  const roles = getRoles();
 
   // 1. Comandante de Guerra (Apenas Kasumo e membros com o cargo exclusivo 'Comandante de Guerra')
   const isOwnerOrKasumo = member.id === '273600843251712020' || (member.guild && member.guild.ownerId === member.id);
-  const isWarCommander = roleIds.includes(ROLES.WAR_COMMANDER) || isOwnerOrKasumo;
+  const isWarCommander = (roles.WAR_COMMANDER && roleIds.includes(roles.WAR_COMMANDER)) || isOwnerOrKasumo;
   const canCallGeneral = isWarCommander;
 
   // 2. Staff e Shout Caller
-  const isStaff = roleIds.includes(ROLES.STAFF_ADMIN) || member.permissions.has(PermissionFlagsBits.Administrator);
-  const isShoutCaller = roleIds.includes(ROLES.SHOUT_CALLER);
+  const isStaff = (roles.STAFF_ADMIN && roleIds.includes(roles.STAFF_ADMIN)) || member.permissions.has(PermissionFlagsBits.Administrator);
+  const isShoutCaller = roles.SHOUT_CALLER && roleIds.includes(roles.SHOUT_CALLER);
 
   // 3. Identificar a Guilda do Membro e cargos de liderança
   let userGuild = null;
-  let isLeader = roleIds.includes(ROLES.GUILD_LEADER);
-  let isOfficer = roleIds.includes(ROLES.GUILD_OFFICER);
+  let isLeader = roles.GUILD_LEADERS.some(id => roleIds.includes(id));
+  let isOfficer = roles.GUILD_OFFICERS.some(id => roleIds.includes(id));
 
   for (const g of guilds) {
     const isMemberOfGuild = roleIds.includes(g.roleId);
@@ -168,7 +186,7 @@ function evaluateMemberPermissions(member) {
   }
 
   const canCallGuild = isLeader || isOfficer || canCallGeneral;
-  const isValidated = roleIds.includes(ROLES.VALIDATED_PLAYER);
+  const isValidated = roles.VALIDATED_PLAYER && roleIds.includes(roles.VALIDATED_PLAYER);
   const isAllowed = isWarCommander || isStaff || isShoutCaller || isValidated || (userGuild !== null);
 
   return {
@@ -268,7 +286,7 @@ function createAuthResponse(member) {
 // --- RENDERIZAR PAINEL FIXO NO CANAL ---
 async function renderOverlayPanel(channel) {
   const embed = new EmbedBuilder()
-    .setTitle('🏰 Overlay Tático da Aliança - Vampir / Rust 2')
+    .setTitle('🏰 Overlay Tático da Aliança - Blackout')
     .setDescription(
       'Tenha a visão em tempo real de onde cada guilda da aliança está alocada durante as wars e chefes de mundo!\n\n' +
       '• **Líderes de Guilda:** Podem alocar o destino da guilda via teclado numérico (`1 a 6`).\n' +
@@ -415,7 +433,7 @@ function startOverlayService(client) {
       });
 
       battleState.callGeral = { bossId, bossName: bName, mapId: targetMap, author: socket.user.username };
-      battleState.serverCalls.rust1 = { server: 'RUST 1', bossId, bossName: bName, mapId: targetMap, author: socket.user.username, timestamp: Date.now() };
+      battleState.serverCalls.scarlet2 = { server: 'SCARLET 2', bossId, bossName: bName, mapId: targetMap, author: socket.user.username, timestamp: Date.now() };
       battleState.serverCalls.rust2 = { server: 'RUST 2', bossId, bossName: bName, mapId: targetMap, author: socket.user.username, timestamp: Date.now() };
 
       io.emit('call_geral_active', {
@@ -435,14 +453,15 @@ function startOverlayService(client) {
       io.emit('call_geral_cleared');
     });
 
-    // Call de Servidor (Rust 1 ou Rust 2)
+    // Call de Servidor (Scarlet 2 ou Rust 2)
     socket.on('set_server_call', ({ server, bossId, bossName, mapId }) => {
       if (!socket.user.canCallGeneral) return socket.emit('error_msg', 'Apenas Comandantes podem emitir Call de Servidor.');
 
       const targetMap = mapId || battleState.activeMap || 1;
-      const serverKey = server.toLowerCase().includes('1') ? 'rust1' : 'rust2';
-      const serverLabel = serverKey === 'rust1' ? 'RUST 1' : 'RUST 2';
-      const targetGuilds = serverKey === 'rust1' ? ['CHP', 'SPF', 'TRANS'] : ['OLP', 'NOM', 'NGF', 'KTB', 'AFT', 'FSN'];
+      const sLower = (server || '').toLowerCase();
+      const serverKey = (sLower.includes('scarlet') || sLower.includes('1')) ? 'scarlet2' : 'rust2';
+      const serverLabel = serverKey === 'scarlet2' ? 'SCARLET 2' : 'RUST 2';
+      const targetGuilds = getGuildTagsForServer(serverKey);
       const bName = bossName || (bossId === 0 ? 'Lorde Enoch' : `Boss ${bossId}`);
 
       battleState.serverCalls[serverKey] = {
@@ -478,8 +497,8 @@ function startOverlayService(client) {
     // Limpar Call de Servidor
     socket.on('clear_server_call', ({ server }) => {
       if (!socket.user.canCallGeneral) return;
-      const serverKey = server.toLowerCase().includes('1') ? 'rust1' : 'rust2';
-      const serverLabel = serverKey === 'rust1' ? 'RUST 1' : 'RUST 2';
+      const sLower = (server || '').toLowerCase();
+      const serverKey = (sLower.includes('scarlet') || sLower.includes('1')) ? 'scarlet2' : 'rust2';
       battleState.serverCalls[serverKey] = null;
 
       io.emit('server_call_cleared', {
@@ -515,8 +534,8 @@ function startOverlayService(client) {
       });
 
       // Limpa calls de servidor caso coincidam com este boss e mapa
-      if (battleState.serverCalls.rust1 && battleState.serverCalls.rust1.bossId === parsedBossId && (battleState.serverCalls.rust1.mapId || 1) === targetMapId) {
-        battleState.serverCalls.rust1 = null;
+      if (battleState.serverCalls.scarlet2 && battleState.serverCalls.scarlet2.bossId === parsedBossId && (battleState.serverCalls.scarlet2.mapId || 1) === targetMapId) {
+        battleState.serverCalls.scarlet2 = null;
       }
       if (battleState.serverCalls.rust2 && battleState.serverCalls.rust2.bossId === parsedBossId && (battleState.serverCalls.rust2.mapId || 1) === targetMapId) {
         battleState.serverCalls.rust2 = null;
@@ -549,7 +568,7 @@ function startOverlayService(client) {
       if (!socket.user.canCallGeneral) return;
       Object.keys(battleState.assignments).forEach(g => battleState.assignments[g] = null);
       battleState.callGeral = null;
-      battleState.serverCalls = { rust1: null, rust2: null };
+      battleState.serverCalls = { scarlet2: null, rust2: null };
       battleState.deadBosses = {};
       io.emit('state_reset', battleState);
     });
@@ -573,7 +592,7 @@ function executeCommandCall({ guildTag, bossId, mapId, author }) {
       battleState.assignments[g] = { bossId, mapId: targetMap };
     });
     battleState.callGeral = { bossId, bossName: bName, mapId: targetMap, author };
-    battleState.serverCalls.rust1 = { server: 'RUST 1', bossId, bossName: bName, mapId: targetMap, author, timestamp: Date.now() };
+    battleState.serverCalls.scarlet2 = { server: 'SCARLET 2', bossId, bossName: bName, mapId: targetMap, author, timestamp: Date.now() };
     battleState.serverCalls.rust2 = { server: 'RUST 2', bossId, bossName: bName, mapId: targetMap, author, timestamp: Date.now() };
     if (ioInstance) {
       ioInstance.emit('call_geral_active', {
@@ -588,32 +607,33 @@ function executeCommandCall({ guildTag, bossId, mapId, author }) {
     return `🚨 **Call Geral Disparada:** Todas as guildas para ${bossId === 0 ? 'Lorde Enoch' : 'o Boss ' + bossId} (Mapa ${targetMap}) por **${author}**!`;
   }
 
-  if (guildTag === 'RUST1' || guildTag === 'RUST 1') {
-    const rust1Guilds = ['CHP', 'SPF', 'TRANS'];
-    battleState.serverCalls.rust1 = { server: 'RUST 1', bossId, bossName: bName, mapId: targetMap, author, timestamp: Date.now() };
-    rust1Guilds.forEach(g => {
+  if (guildTag === 'SCARLET2' || guildTag === 'SCARLET 2' || guildTag === 'DRAKNIR' || guildTag === 'RUST1' || guildTag === 'RUST 1') {
+    const scarlet2Guilds = getGuildTagsForServer('scarlet2');
+    battleState.serverCalls.scarlet2 = { server: 'SCARLET 2', bossId, bossName: bName, mapId: targetMap, author, timestamp: Date.now() };
+    scarlet2Guilds.forEach(g => {
       if (g in battleState.assignments) battleState.assignments[g] = { bossId, mapId: targetMap };
     });
     if (ioInstance) {
       ioInstance.emit('server_call_updated', {
-        serverKey: 'rust1',
-        call: battleState.serverCalls.rust1,
+        serverKey: 'scarlet2',
+        call: battleState.serverCalls.scarlet2,
         serverCalls: battleState.serverCalls,
         assignments: battleState.assignments
       });
       ioInstance.emit('state_updated', {
         assignments: battleState.assignments,
         combatModes: battleState.combatModes,
-        action: `🚨 [RUST 1] Convocado para ${bossId === 0 ? 'Lorde Enoch' : 'Boss ' + bossId} por ${author}`
+        action: `🚨 [SCARLET 2] Convocado para ${bossId === 0 ? 'Lorde Enoch' : 'Boss ' + bossId} por ${author}`
       });
     }
-    return `🛡️ **Call RUST 1 Registrada:** Guildas de Rust 1 (\`CHP\`, \`SPF\`, \`TRANS\`) direcionadas para ${bossId === 0 ? 'Lorde Enoch' : 'o Boss ' + bossId} (Mapa ${targetMap})!`;
+    const tagsTxt = scarlet2Guilds.length > 0 ? scarlet2Guilds.map(t => `\`${t}\``).join(', ') : '*nenhuma cadastrada*';
+    return `🛡️ **Call SCARLET 2 Registrada:** Guildas do Scarlet 2 (${tagsTxt}) direcionadas para ${bossId === 0 ? 'Lorde Enoch' : 'o Boss ' + bossId} (Mapa ${targetMap})!`;
   }
 
-  if (guildTag === 'RUST2' || guildTag === 'RUST 2') {
-    const rust2Guilds = ['OLP', 'NOM', 'NGF', 'KTB', 'AFT', 'FSN'];
+  if (guildTag === 'RUST2' || guildTag === 'RUST 2' || guildTag === 'RESISTENCIA' || guildTag === 'RESISTÊNCIA') {
+    const r2Guilds = getGuildTagsForServer('rust2');
     battleState.serverCalls.rust2 = { server: 'RUST 2', bossId, bossName: bName, mapId: targetMap, author, timestamp: Date.now() };
-    rust2Guilds.forEach(g => {
+    r2Guilds.forEach(g => {
       if (g in battleState.assignments) battleState.assignments[g] = { bossId, mapId: targetMap };
     });
     if (ioInstance) {
@@ -629,7 +649,8 @@ function executeCommandCall({ guildTag, bossId, mapId, author }) {
         action: `⚔️ [RUST 2] Convocado para ${bossId === 0 ? 'Lorde Enoch' : 'Boss ' + bossId} por ${author}`
       });
     }
-    return `⚔️ **Call RUST 2 Registrada:** Guildas de Rust 2 (\`OLP\`, \`NOM\`, \`NGF\`, \`KTB\`, \`AFT\`, \`FSN\`) direcionadas para ${bossId === 0 ? 'Lorde Enoch' : 'o Boss ' + bossId} (Mapa ${targetMap})!`;
+    const tagsTxt = r2Guilds.length > 0 ? r2Guilds.map(t => `\`${t}\``).join(', ') : '*nenhuma cadastrada*';
+    return `⚔️ **Call RUST 2 Registrada:** Guildas do Rust 2 (${tagsTxt}) direcionadas para ${bossId === 0 ? 'Lorde Enoch' : 'o Boss ' + bossId} (Mapa ${targetMap})!`;
   }
 
   battleState.assignments[guildTag] = { bossId, mapId: targetMap };

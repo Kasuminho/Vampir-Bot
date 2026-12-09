@@ -34,56 +34,56 @@ async function buildGuildManagementEmbed(discordGuild, g) {
 
   const officers = (g.officerIds && g.officerIds.length > 0)
     ? g.officerIds.map(id => `<@${id}>`).join(' • ')
-    : '*Nenhum oficial cadastrado*';
+    : '*Nenhum / None*';
 
   const callers = (g.callerIds && g.callerIds.length > 0)
     ? g.callerIds.map(id => `<@${id}>`).join(' • ')
-    : '*Nenhum shout caller cadastrado*';
+    : '*Nenhum / None*';
 
   const isClosed = g.recruitmentStatus === 'closed';
   const statusRecrutamento = isClosed
-    ? '🔴 **FECHADO (Lotado / Pausado)**'
-    : '🟢 **ABERTO PARA APLICAÇÕES**';
+    ? '🔴 **FECHADO / CLOSED**'
+    : '🟢 **ABERTO / OPEN**';
 
   const vagasStr = (g.vacancies !== undefined && g.vacancies !== null && String(g.vacancies).trim() !== '')
-    ? `\`${g.vacancies} vagas disponíveis\``
-    : '`Vagas Abertas / Ilimitadas`';
+    ? `\`${g.vacancies} slots\``
+    : '`Aberto / Unlimited`';
 
   const embed = new EmbedBuilder()
-    .setTitle(`🛡️ PAINEL DE GESTÃO DA GUILDA ┃ [${g.tag}] ${g.name}`)
+    .setTitle(`🛡️ PAINEL DA GUILD / GUILD PANEL ┃ [${g.tag}] ${g.name}`)
     .setDescription(
-      `Central de controle e comando exclusivo para a **Liderança & Oficiais** da **[${g.tag}] ${g.name}**.\n` +
-      `Utilize os botões interativos abaixo para atualizar dados, gerenciar vagas ou aplicar sanções sem precisar digitar comandos longos!`
+      `🇧🇷 Central de controle exclusiva para a **Liderança & Oficiais** de **[${g.tag}] ${g.name}**.\n` +
+      `🇺🇸 Management hub for **Leaders & Officers** of **[${g.tag}] ${g.name}**.`
     )
     .setColor(parseHexColor(g.color))
     .addFields(
-      { name: '👑 Líder Principal', value: `<@${g.leaderId}>`, inline: true },
-      { name: '👥 Integrantes Ativos', value: `\`${memberCount} membros\``, inline: true },
-      { name: '🏷️ Tag / Sigla', value: `\`[${g.tag}]\``, inline: true },
-      { name: '🎖️ Oficiais / Staff da Guild', value: officers, inline: false },
-      { name: '🗣️ Shout Callers (Raid/Boss)', value: callers, inline: false },
-      { name: '🚪 Status do Recrutamento', value: statusRecrutamento, inline: true },
-      { name: '📊 Vagas Disponíveis', value: vagasStr, inline: true },
-      { name: '🎨 Cor do Clã', value: `\`${g.color || '#9B59B6'}\``, inline: true },
-      { name: '📝 Apresentação Pública (Recrutamento)', value: g.description ? `*${g.description}*` : '*Nenhuma descrição cadastrada.*', inline: false }
+      { name: '👑 Líder / Leader', value: `<@${g.leaderId}>`, inline: true },
+      { name: '👥 Membros / Members', value: `\`${memberCount}\``, inline: true },
+      { name: '🏷️ Tag', value: `\`[${g.tag}]\``, inline: true },
+      { name: '🎖️ Oficiais / Officers', value: officers, inline: false },
+      { name: '🗣️ Shout Callers', value: callers, inline: false },
+      { name: '🚪 Recrutamento / Status', value: statusRecrutamento, inline: true },
+      { name: '📊 Vagas / Slots', value: vagasStr, inline: true },
+      { name: '🎨 Cor / Color', value: `\`${g.color || '#9B59B6'}\``, inline: true },
+      { name: '📝 Descrição / Description', value: g.description ? `*${g.description}*` : '*Nenhuma / None*', inline: false }
     );
 
   if (g.recruitmentNotes && g.recruitmentNotes.trim().length > 0) {
     embed.addFields({
-      name: '💬 Requisitos & Observações de Entrada',
+      name: '💬 Requisitos / Requirements',
       value: `*${g.recruitmentNotes}*`,
       inline: false
     });
   }
 
   embed.addFields({
-    name: '⚡ Ações Rápidas da Liderança',
+    name: '⚡ Ações Rápidas / Quick Actions',
     value:
-      '• **✏️ Editar Dados:** Altere nome, tag, descrição, cor e ícone da guild.\n' +
-      '• **👥 Gerenciar Vagas:** Abra/feche o recrutamento e defina vagas disponíveis em tempo real.\n' +
-      '• **👢 Remover Membro:** Remove jogador da guild e revoga cargos no Discord com segurança.\n' +
-      '• **🔨 Solicitar Ban:** Envia solicitação oficial de banimento para deliberação na Cúpula da Coalizão.\n' +
-      '• **📖 Comandos Úteis:** Exibe o catálogo completo de slash commands de liderança.',
+      '• **✏️ Editar / Edit:** Nome, tag, descrição, cor e ícone / Name, tag, description, color & icon.\n' +
+      '• **👥 Vagas / Slots:** Abrir/fechar recrutamento e vagas / Open/close recruitment & slots.\n' +
+      '• **👢 Remover / Kick:** Remove jogador da guilda / Remove member from guild.\n' +
+      '• **🔨 Ban / Request Ban:** Solicita banimento na Coalizão / Request Coalition ban.\n' +
+      '• **📖 Comandos / Commands:** Lista de comandos de liderança / Leadership commands list.',
     inline: false
   });
 
@@ -94,22 +94,22 @@ async function buildGuildManagementEmbed(discordGuild, g) {
   }
 
   embed
-    .setFooter({ text: `Guild ID: ${g.id} • Servidor: ${g.server || 'Rust 2'} • Painel de Gestão` })
+    .setFooter({ text: `ID: ${g.id} • Server: ${g.server || 'Coalizão'} • Guild Management` })
     .setTimestamp();
 
   // Botões Linha 1: Gestão Básica
   const row1 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`btn_gp_edit_info_${g.id}`)
-      .setLabel('✏️ Editar Dados')
+      .setLabel('✏️ Editar / Edit')
       .setStyle(ButtonStyle.Primary),
     new ButtonBuilder()
       .setCustomId(`btn_gp_edit_vagas_${g.id}`)
-      .setLabel('👥 Gerenciar Vagas')
+      .setLabel('👥 Vagas / Slots')
       .setStyle(ButtonStyle.Success),
     new ButtonBuilder()
       .setCustomId(`btn_gp_refresh_${g.id}`)
-      .setLabel('🔄 Atualizar Painel')
+      .setLabel('🔄 Atualizar / Refresh')
       .setStyle(ButtonStyle.Secondary)
   );
 
@@ -117,7 +117,7 @@ async function buildGuildManagementEmbed(discordGuild, g) {
   const row2 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`btn_gp_kick_${g.id}`)
-      .setLabel('👢 Remover Membro')
+      .setLabel('👢 Remover / Kick')
       .setStyle(ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId(`btn_gp_ban_${g.id}`)
@@ -125,7 +125,7 @@ async function buildGuildManagementEmbed(discordGuild, g) {
       .setStyle(ButtonStyle.Danger),
     new ButtonBuilder()
       .setCustomId(`btn_gp_help_${g.id}`)
-      .setLabel('📖 Comandos Úteis')
+      .setLabel('📖 Comandos / Help')
       .setStyle(ButtonStyle.Secondary)
   );
 
@@ -165,7 +165,7 @@ async function renderOrUpdateGuildPanel(discordGuild, targetGuild) {
       if (pinnedMessages) {
         panelMessage = pinnedMessages.find(m =>
           m.author.id === discordGuild.client.user.id &&
-          m.embeds.some(e => e.title?.includes('PAINEL DE GESTÃO DA GUILDA'))
+          m.embeds.some(e => e.title?.includes('PAINEL DE GESTÃO') || e.title?.includes('GUILD PANEL'))
         );
       }
     } catch {}

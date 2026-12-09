@@ -21,6 +21,15 @@ const commands = [
         .setRequired(true)
     )
     .addStringOption(option =>
+      option.setName('servidor')
+        .setDescription('Qual lado / servidor esta guilda pertence')
+        .setRequired(true)
+        .addChoices(
+          { name: '🛡️ Scarlet 2', value: 'Scarlet 2' },
+          { name: '⚔️ Rust 2', value: 'Rust 2' }
+        )
+    )
+    .addStringOption(option =>
       option.setName('descricao')
         .setDescription('Breve descrição e foco da Guild (PVP, PVE, Hardcore...)')
         .setRequired(false)
@@ -416,25 +425,12 @@ const commands = [
 
   new SlashCommandBuilder()
     .setName('call')
-    .setDescription('Aloca uma guilda, um servidor (Rust 1/2) ou toda a coalizão para um Boss específico')
+    .setDescription('Aloca uma guilda, um lado (Scarlet 2/Rust 2) ou toda a coalizão para um Boss específico')
     .addStringOption(opt =>
       opt.setName('guilda')
         .setDescription('Alvo da Call (Guilda individual, Servidor ou TODAS)')
         .setRequired(true)
-        .addChoices(
-          { name: '👑 TODAS AS GUILDAS (Call Geral ALL-IN)', value: 'ALL' },
-          { name: '🛡️ RUST 1 (CHP, SPF, TRANS)', value: 'RUST1' },
-          { name: '⚔️ RUST 2 (OLP, NOM, NGF, KTB, AFT, FSN)', value: 'RUST2' },
-          { name: '🏰 [CHP] CHAPA1 (Rust 1)', value: 'CHP' },
-          { name: '🏰 [SPF] SempreFI (Rust 1)', value: 'SPF' },
-          { name: '🏰 [TRANS] Transilvânia (Rust 1)', value: 'TRANS' },
-          { name: '🏰 [OLP] OLIMPO (Rust 2)', value: 'OLP' },
-          { name: '🏰 [NOM] No Mercy (Rust 2)', value: 'NOM' },
-          { name: '🏰 [NGF] NightFall (Rust 2)', value: 'NGF' },
-          { name: '🏰 [KTB] Kontrabandz (Rust 2)', value: 'KTB' },
-          { name: '🏰 [AFT] Aftermath (Rust 2)', value: 'AFT' },
-          { name: '🏰 [FSN] Fusion (Rust 2)', value: 'FSN' }
-        )
+        .setAutocomplete(true)
     )
     .addIntegerOption(opt =>
       opt.setName('boss')
