@@ -185,9 +185,6 @@ function addGuildCaller(guildId, userId) {
     if (guild.callerIds.includes(userId)) {
       return { success: true, already: true, guild };
     }
-    if (guild.callerIds.length >= 2) {
-      return { success: false, reason: 'limit_reached', callers: guild.callerIds };
-    }
     guild.callerIds.push(userId);
     saveGuilds(cachedGuilds);
     return { success: true, guild };

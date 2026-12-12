@@ -617,12 +617,12 @@ async function handleCommand(interaction, refreshServerStats) {
       }
     } else {
       // Se não passou tag, busca guild onde o usuário é Líder Principal
-      const userLeadingGuilds = allGuilds.filter(g => g.leaderId === interaction.user.id);
+      const userLeadingGuilds = findGuildsByLeaderId(interaction.user.id);
       if (userLeadingGuilds.length === 1) {
         targetGuild = userLeadingGuilds[0];
       } else if (userLeadingGuilds.length > 1) {
         const tagsList = userLeadingGuilds.map(g => `\`${g.tag}\``).join(', ');
-        return interaction.editReply(`⚠️ Você lidera mais de uma guild (${tagsList}). Por favor, especifique o parâmetro \`tag\` da guild desejada.`);
+        return interaction.editReply(`⚠️ Você lidera/administra mais de uma guild (${tagsList}). Por favor, especifique o parâmetro \`tag\` da guild desejada.`);
       }
     }
 
@@ -638,32 +638,33 @@ async function handleCommand(interaction, refreshServerStats) {
     }
 
     if (!targetGuild) {
-      return interaction.editReply('❌ Você não é Líder Principal de nenhuma guild cadastrada.');
+      return interaction.editReply('❌ Você não é Líder ou Oficial de nenhuma guild cadastrada.');
     }
 
-    // 2. Validação estrita de Líder (Apenas o Líder Principal ou Staff podem gerenciar callers)
+    // 2. Validação de Líder ou Oficial da guilda (ou Staff)
     const isLeader = interaction.user.id === targetGuild.leaderId;
-    if (!isLeader && !isStaff) {
-      return interaction.editReply(`❌ Permissão negada. Apenas o **Líder Principal** de **[${targetGuild.tag}] ${targetGuild.name}** (<@${targetGuild.leaderId}>) tem autorização para nomear os Shout Callers.`);
+    const isOfficer = Array.isArray(targetGuild.officerIds) && targetGuild.officerIds.includes(interaction.user.id);
+    if (!isLeader && !isOfficer && !isStaff) {
+      return interaction.editReply(`❌ Permissão negada. Apenas o **Líder**, **Oficiais** de **[${targetGuild.tag}] ${targetGuild.name}** ou a Staff podem gerenciar Shout Callers.`);
     }
 
     targetGuild.callerIds = targetGuild.callerIds || [];
 
     // --- AÇÃO: LISTAR ---
     if (acao === 'listar') {
-      const slot1 = targetGuild.callerIds[0] ? `<@${targetGuild.callerIds[0]}>` : '*Vazio (Disponível)*';
-      const slot2 = targetGuild.callerIds[1] ? `<@${targetGuild.callerIds[1]}>` : '*Vazio (Disponível)*';
+      const callersListText = targetGuild.callerIds.length > 0
+        ? targetGuild.callerIds.map((id, idx) => `• **Caller ${idx + 1}:** <@${id}>`).join('\n')
+        : '*Nenhum Shout Caller cadastrado ainda.*';
 
       const embedList = new EmbedBuilder()
         .setTitle(`📢 Shout Callers Oficiais — [${targetGuild.tag}] ${targetGuild.name}`)
         .setDescription(
           `Estes jogadores possuem autorização especial para puxar a call no Auditório e raids, **independente do cargo base**!\n\n` +
-          `• **Vaga 1 (Slot 1):** ${slot1}\n` +
-          `• **Vaga 2 (Slot 2):** ${slot2}\n\n` +
-          `*Limite máximo de 2 Shout Callers por guild.*`
+          `${callersListText}\n\n` +
+          `*Total: ${targetGuild.callerIds.length} Shout Caller(s) ativo(s).*`
         )
         .setColor(0x00D2D3)
-        .setFooter({ text: 'Vampir Bot • Gestão de Raid Callers' })
+        .setFooter({ text: 'Coalizão Blackout • Gestão de Raid Callers' })
         .setTimestamp();
 
       return interaction.editReply({ embeds: [embedList] });
@@ -682,15 +683,6 @@ async function handleCommand(interaction, refreshServerStats) {
     if (acao === 'adicionar') {
       if (targetGuild.callerIds.includes(targetUser.id)) {
         return interaction.editReply(`⚠️ O jogador <@${targetUser.id}> já é um dos Shout Callers cadastrados de **[${targetGuild.tag}]**!`);
-      }
-
-      if (targetGuild.callerIds.length >= 2) {
-        const callersList = targetGuild.callerIds.map((id, idx) => `  • **Vaga ${idx+1}:** <@${id}>`).join('\n');
-        return interaction.editReply(
-          `⚠️ **Limite de 2 Shout Callers atingido para [${targetGuild.tag}]!**\n\n` +
-          `A sua guild já preencheu todas as vagas de caller disponíveis:\n${callersList}\n\n` +
-          `*Para cadastrar <@${targetUser.id}>, utilize antes \`/guild-callers acao:Remover\` para liberar uma das vagas.*`
-        );
       }
 
       const res = addGuildCaller(targetGuild.id, targetUser.id);
@@ -729,7 +721,7 @@ async function handleCommand(interaction, refreshServerStats) {
           `🎙️ **Permissões Concedidas:**\n` +
           `• Aval total para falar e usar *Priority Speaker* no Auditório e nas calls de Boss/Raid.\n` +
           `• Independente do cargo atual, a voz dele não é silenciada durante as batalhas!\n\n` +
-          `📋 **Ocupação das Vagas (${res.guild.callerIds.length}/2):**\n${updatedSlots}`
+          `📋 **Shout Callers Ativos (${res.guild.callerIds.length}):**\n${updatedSlots}`
         )
         .setColor(0x00D2D3)
         .setFooter({ text: `Autorizado pelo Líder: ${interaction.user.tag}` })

@@ -104,7 +104,8 @@ client.once('ready', async () => {
       PermissionFlagsBits.AttachFiles,
       PermissionFlagsBits.ReadMessageHistory,
       PermissionFlagsBits.Connect,
-      PermissionFlagsBits.Speak
+      PermissionFlagsBits.Speak,
+      PermissionFlagsBits.ManageRoles
     ],
     reason: 'Cargo base de liderança de guild parceira'
   });
