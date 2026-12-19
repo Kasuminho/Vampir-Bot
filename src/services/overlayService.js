@@ -18,6 +18,7 @@ const {
 } = require('discord.js');
 
 const { getServerConfig, getGuilds } = require('../data_manager');
+const { isMasterAdmin } = require('../utils/permissions');
 
 // --- ROLES BASE (DINÂMICOS VIA POSTGRESQL) ---
 function getRoles() {
@@ -34,7 +35,7 @@ function getRoles() {
 
 // --- CONFIGURATION ---
 const PORT = process.env.OVERLAY_PORT || process.env.PORT || 3000;
-const CLIENT_SECRET = process.env.CLIENT_SECRET || process.env.DISCORD_TOKEN || 'vampir-secret-jwt-key';
+const CLIENT_SECRET = process.env.CLIENT_SECRET || process.env.DISCORD_TOKEN || crypto.randomBytes(32).toString('hex');
 const TUNNEL_LOG_PATH = process.env.TUNNEL_LOG_PATH || '/shared/tunnel.log';
 
 let currentPublicUrl = process.env.PUBLIC_URL || `http://localhost:${PORT}`;
@@ -157,8 +158,8 @@ function evaluateMemberPermissions(member) {
   const guilds = getGuilds();
   const roles = getRoles();
 
-  // 1. Comandante de Guerra (Apenas Kasumo e membros com o cargo exclusivo 'Comandante de Guerra')
-  const isOwnerOrKasumo = member.id === '273600843251712020' || (member.guild && member.guild.ownerId === member.id);
+  // 1. Comandante de Guerra (Master Admin, Dono ou cargo 'Comandante de Guerra')
+  const isOwnerOrKasumo = isMasterAdmin(member.id, member, member.guild);
   const isWarCommander = (roles.WAR_COMMANDER && roleIds.includes(roles.WAR_COMMANDER)) || isOwnerOrKasumo;
   const canCallGeneral = isWarCommander;
 
@@ -324,17 +325,9 @@ function startOverlayService(client) {
   app.use(cors());
   app.use(express.json());
 
-  // Redireciona links de sessão curta diretamente para o overlay com token completo
-  app.get('/', (req, res, next) => {
-    const s = req.query.s || req.query.session;
-    if (s && activeSessions.has(s)) {
-      const sess = activeSessions.get(s);
-      if (sess.expiresAt > Date.now()) {
-        return res.redirect(`/?token=${sess.token}`);
-      }
-    }
-    next();
-  });
+  // Serve os arquivos do overlay (HTML, imagens do mapa) sem redirecionar JWT na URL
+  const publicPath = path.join(__dirname, '..', '..', 'public');
+  app.use(express.static(publicPath));
 
   app.get('/api/session/:id', (req, res) => {
     const sess = activeSessions.get(req.params.id);
@@ -343,10 +336,6 @@ function startOverlayService(client) {
     }
     res.json({ token: sess.token });
   });
-
-  // Serve os arquivos do overlay (HTML, imagens do mapa)
-  const publicPath = path.join(__dirname, '..', '..', 'public');
-  app.use(express.static(publicPath));
 
   app.get('/api/status', (req, res) => {
     res.json({

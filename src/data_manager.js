@@ -52,6 +52,21 @@ function getGuilds() {
   return cachedGuilds;
 }
 
+function saveGuild(guild) {
+  if (!guild) return;
+  const idx = cachedGuilds.findIndex(g => g.id === guild.id);
+  if (idx !== -1) {
+    cachedGuilds[idx] = guild;
+  } else {
+    cachedGuilds.push(guild);
+  }
+  if (isConnected()) {
+    guildsRepo.upsertGuild(guild).catch(err => {
+      console.error(`[DB] Erro ao persistir guild [${guild.tag || guild.id}] no PostgreSQL:`, err.message);
+    });
+  }
+}
+
 function saveGuilds(guilds) {
   cachedGuilds = guilds;
   if (isConnected()) {
@@ -65,6 +80,21 @@ function getApplications() {
   return cachedApplications;
 }
 
+function saveApplication(app) {
+  if (!app) return;
+  const idx = cachedApplications.findIndex(a => a.id === app.id);
+  if (idx !== -1) {
+    cachedApplications[idx] = app;
+  } else {
+    cachedApplications.push(app);
+  }
+  if (isConnected()) {
+    appsRepo.upsertApplication(app).catch(err => {
+      console.error(`[DB] Erro ao persistir candidatura [${app.id}] no PostgreSQL:`, err.message);
+    });
+  }
+}
+
 function saveApplications(apps) {
   cachedApplications = apps;
   if (isConnected()) {
@@ -75,9 +105,7 @@ function saveApplications(apps) {
 }
 
 function addGuild(guildData) {
-  const guilds = getGuilds();
-  guilds.push(guildData);
-  saveGuilds(guilds);
+  saveGuild(guildData);
   return guildData;
 }
 
@@ -95,7 +123,7 @@ function addGuildOfficer(guildId, userId) {
     guild.officerIds = guild.officerIds || [];
     if (!guild.officerIds.includes(userId)) {
       guild.officerIds.push(userId);
-      saveGuilds(cachedGuilds);
+      saveGuild(guild);
     }
   }
   return guild;
@@ -105,7 +133,7 @@ function removeGuildOfficer(guildId, userId) {
   const guild = cachedGuilds.find(g => g.id === guildId);
   if (guild && guild.officerIds) {
     guild.officerIds = guild.officerIds.filter(id => id !== userId);
-    saveGuilds(cachedGuilds);
+    saveGuild(guild);
   }
   return guild;
 }
@@ -126,7 +154,7 @@ function setGuildLeader(guildId, newLeaderId) {
       guild.officerIds.push(oldLeaderId);
     }
 
-    saveGuilds(cachedGuilds);
+    saveGuild(guild);
   }
   return guild;
 }
@@ -135,7 +163,7 @@ function updateGuild(id, updates) {
   const guild = cachedGuilds.find(g => g.id === id);
   if (guild) {
     Object.assign(guild, updates);
-    saveGuilds(cachedGuilds);
+    saveGuild(guild);
   }
   return guild;
 }
@@ -186,7 +214,7 @@ function addGuildCaller(guildId, userId) {
       return { success: true, already: true, guild };
     }
     guild.callerIds.push(userId);
-    saveGuilds(cachedGuilds);
+    saveGuild(guild);
     return { success: true, guild };
   }
   return { success: false, reason: 'guild_not_found' };
@@ -199,7 +227,7 @@ function removeGuildCaller(guildId, userId) {
       return { success: false, reason: 'not_caller' };
     }
     guild.callerIds = guild.callerIds.filter(id => id !== userId);
-    saveGuilds(cachedGuilds);
+    saveGuild(guild);
     return { success: true, guild };
   }
   return { success: false, reason: 'not_caller' };
@@ -214,6 +242,7 @@ module.exports = {
   getServerConfig,
   saveServerConfig,
   getGuilds,
+  saveGuild,
   saveGuilds,
   addGuild,
   findGuildById,
@@ -227,6 +256,7 @@ module.exports = {
   removeGuildCaller,
   findGuildsByCallerId,
   getApplications,
+  saveApplication,
   saveApplications,
   addApplication,
   findApplicationById,

@@ -1,25 +1,33 @@
 const { Pool } = require('pg');
 const { SCHEMA_SQL } = require('./schema');
 
-// Configuração do Pool de Conexões seguindo as boas práticas solicitadas
-const poolConfig = {
-  host: process.env.DB_HOST || '216.22.27.248',
-  port: parseInt(process.env.DB_PORT || '5432', 10),
-  user: process.env.DB_USER || 'user_sSDpr4',
-  password: process.env.DB_PASSWORD || 'password_ekcC7Z',
-  database: process.env.DB_NAME || 'vampir_bot',
-  max: parseInt(process.env.DB_POOL_MAX || '10', 10), // Limite do pool para não sobrecarregar o servidor
-  min: 1, // Mantém ao menos 1 conexão viva pronta para responder sem latency
-  idleTimeoutMillis: 30000, // Fecha conexões inativas após 30 segundos
-  connectionTimeoutMillis: 5000 // Timeout de 5s ao tentar adquirir conexão
-};
+// Configuração do Pool de Conexões exclusivamente via variáveis de ambiente (.env / icontainer.env)
+function buildPoolConfig() {
+  const required = ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME'];
+  const missing = required.filter(key => !process.env[key]);
+  if (missing.length > 0) {
+    throw new Error(`[DB] Variáveis de ambiente obrigatórias ausentes: ${missing.join(', ')}`);
+  }
+
+  return {
+    host: process.env.DB_HOST,
+    port: parseInt(process.env.DB_PORT || '5432', 10),
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+    max: parseInt(process.env.DB_POOL_MAX || '10', 10),
+    min: 1,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 5000
+  };
+}
 
 let pool = null;
 let isConnected = false;
 
 function getPool() {
   if (!pool) {
-    pool = new Pool(poolConfig);
+    pool = new Pool(buildPoolConfig());
 
     pool.on('error', (err) => {
       console.error('[DB POOL] Erro inesperado em cliente ocioso do pool:', err.message);
@@ -56,7 +64,10 @@ async function query(text, params) {
  */
 async function initDatabase() {
   try {
-    console.log(`[DB] Conectando ao PostgreSQL em ${poolConfig.host}:${poolConfig.port}/${poolConfig.database}...`);
+    const dbHost = process.env.DB_HOST;
+    const dbPort = process.env.DB_PORT || '5432';
+    const dbName = process.env.DB_NAME;
+    console.log(`[DB] Conectando ao PostgreSQL em ${dbHost}:${dbPort}/${dbName}...`);
     await query('SELECT NOW()');
     console.log('[DB] Conexão com PostgreSQL estabelecida com sucesso!');
 

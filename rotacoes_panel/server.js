@@ -7,8 +7,19 @@ const path = require('path');
 const app = express();
 const PORT = 3002;
 const DATA_FILE = path.join(__dirname, 'data', 'rotacoes.json');
-const WAR_CHANNEL_ID = process.env.WAR_CHANNEL_ID || '1573133327232274513'; // 📢・avisos-de-guerra
 const DISCORD_TOKEN = process.env.DISCORD_TOKEN;
+
+async function resolveWarChannelId() {
+  if (process.env.WAR_CHANNEL_ID) return process.env.WAR_CHANNEL_ID;
+  try {
+    const configRepo = require('../src/database/config_repo');
+    const cfg = await configRepo.loadServerConfig();
+    return cfg?.channels?.anunciosLideranca || cfg?.channels?.anuncios || null;
+  } catch (err) {
+    console.warn('[ROTACOES] Falha ao buscar WAR_CHANNEL_ID do PostgreSQL:', err.message);
+    return null;
+  }
+}
 
 app.use(cors());
 app.use(express.json({ limit: '25mb' }));
@@ -110,6 +121,11 @@ app.post('/api/disparar', async (req, res) => {
     return res.status(500).json({ error: 'DISCORD_TOKEN não encontrado no arquivo .env.' });
   }
 
+  const warChannelId = await resolveWarChannelId();
+  if (!warChannelId) {
+    return res.status(500).json({ error: 'Canal de avisos de guerra (WAR_CHANNEL_ID ou server_config) não configurado.' });
+  }
+
   try {
     // Converte base64 para buffer
     const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, '');
@@ -121,10 +137,10 @@ app.post('/api/disparar', async (req, res) => {
         {
           title: `🗺️ ROTAÇÃO DE GUERRA ┃ ${rotacaoName || 'Estratégia Geena'}`,
           description:
-            `A liderança da Coalizão Vampir definiu a rotação tática de bosses para esta janela!\n` +
+            `A liderança da Coalizão Blackout definiu a rotação tática de bosses para esta janela!\n` +
             `Confira o mapa visual anexado com os traçados das rotas de cada servidor.\n\n` +
             `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n` +
-            `🔵 **FLANCO RUST 1:**\n\`${rust1Route || 'Conforme alinhamento'}\`\n\n` +
+            `🔵 **FLANCO SCARLET 2:**\n\`${req.body.scarlet2Route || rust1Route || 'Conforme alinhamento'}\`\n\n` +
             `🟡 **FLANCO RUST 2:**\n\`${rust2Route || 'Conforme alinhamento'}\`\n\n` +
             (allInRoute ? `⭐ **ALL-IN / CONVERGÊNCIA:**\n\`${allInRoute}\`\n\n` : '') +
             (observacao ? `📝 **Instrução Tática:**\n*${observacao}*\n\n` : '') +
@@ -135,7 +151,7 @@ app.post('/api/disparar', async (req, res) => {
             url: 'attachment://mapa_rotacao.png'
           },
           footer: {
-            text: `Coalizão Vampir • Mapa: ${mapName || 'Geena'} • Rotação Oficial`
+            text: `Coalizão Blackout • Mapa: ${mapName || 'Geena'} • Rotação Oficial`
           },
           timestamp: new Date().toISOString()
         }
@@ -146,7 +162,7 @@ app.post('/api/disparar', async (req, res) => {
     formData.append('payload_json', JSON.stringify(payloadJson));
     formData.append('files[0]', new Blob([buffer], { type: 'image/png' }), 'mapa_rotacao.png');
 
-    const discordRes = await fetch(`https://discord.com/api/v10/channels/${WAR_CHANNEL_ID}/messages`, {
+    const discordRes = await fetch(`https://discord.com/api/v10/channels/${warChannelId}/messages`, {
       method: 'POST',
       headers: {
         Authorization: `Bot ${DISCORD_TOKEN}`
@@ -164,7 +180,7 @@ app.post('/api/disparar', async (req, res) => {
     }
 
     const discordData = await discordRes.json();
-    console.log(`[DISPARO SUCESSO] Rotação "${rotacaoName}" enviada para o canal ${WAR_CHANNEL_ID} (Msg ID: ${discordData.id})`);
+    console.log(`[DISPARO SUCESSO] Rotação "${rotacaoName}" enviada para o canal ${warChannelId} (Msg ID: ${discordData.id})`);
 
     res.json({
       success: true,

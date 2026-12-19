@@ -535,33 +535,53 @@
     }
 
     // --- SOCKET.IO CLIENT CONNECTION ---
-    const urlParams = new URLSearchParams(window.location.search);
-    let token = urlParams.get('token');
+    const socket = io({ autoConnect: false });
 
-    if (token) {
-      localStorage.setItem('vampir_web_token', token);
-    } else {
-      token = localStorage.getItem('vampir_web_token');
-    }
+    (async function initOverlayAuth() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const sessionId = urlParams.get('s') || urlParams.get('session');
+      let token = urlParams.get('token');
 
-    if (!token) {
-      document.body.innerHTML = `
-        <div class="min-h-screen flex items-center justify-center p-5 text-center font-mono">
-          <div class="bg-red-950/80 border-2 border-red-500 rounded-2xl p-8 max-w-md shadow-2xl backdrop-blur-md">
-            <div class="text-4xl mb-3">⛔</div>
-            <h2 class="text-xl font-black text-white uppercase mb-2">Acesso Necessário</h2>
-            <p class="text-xs text-red-300 mb-4">Você precisa do link de acesso gerado pelo Bot do Discord para entrar.</p>
-            <p class="text-xs text-slate-300 bg-black/50 p-2.5 rounded-lg border border-red-900/60 mb-2">
-              No Discord, digite <code class="text-cyan-400 font-bold">/overlay</code> e clique no botão de acesso.
-            </p>
+      if (sessionId) {
+        try {
+          const res = await fetch(`/api/session/${encodeURIComponent(sessionId)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.token) {
+              token = data.token;
+              localStorage.setItem('vampir_web_token', token);
+            }
+          }
+        } catch (err) {
+          console.warn('Falha ao trocar sessão por token:', err);
+        }
+        window.history.replaceState({}, '', window.location.pathname);
+      } else if (token) {
+        localStorage.setItem('vampir_web_token', token);
+        window.history.replaceState({}, '', window.location.pathname);
+      } else {
+        token = localStorage.getItem('vampir_web_token');
+      }
+
+      if (!token) {
+        document.body.innerHTML = `
+          <div class="min-h-screen flex items-center justify-center p-5 text-center font-mono">
+            <div class="bg-red-950/80 border-2 border-red-500 rounded-2xl p-8 max-w-md shadow-2xl backdrop-blur-md">
+              <div class="text-4xl mb-3">⛔</div>
+              <h2 class="text-xl font-black text-white uppercase mb-2">Acesso Necessário</h2>
+              <p class="text-xs text-red-300 mb-4">Você precisa do link de acesso gerado pelo Bot do Discord para entrar.</p>
+              <p class="text-xs text-slate-300 bg-black/50 p-2.5 rounded-lg border border-red-900/60 mb-2">
+                No Discord, digite <code class="text-cyan-400 font-bold">/overlay</code> e clique no botão de acesso.
+              </p>
+            </div>
           </div>
-        </div>
-      `;
-    }
+        `;
+        return;
+      }
 
-    const socket = io({
-      auth: { token }
-    });
+      socket.auth = { token };
+      socket.connect();
+    })();
 
     socket.on('connect_error', (err) => {
       document.getElementById('statusDot').className = 'w-3.5 h-3.5 rounded-full bg-red-500';

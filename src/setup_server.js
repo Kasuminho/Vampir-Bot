@@ -343,8 +343,16 @@ client.once('ready', async () => {
       },
       {
         id: roleValidado.id,
-        allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.ReadMessageHistory],
-        deny: [PermissionFlagsBits.Speak, PermissionFlagsBits.SendMessages]
+        allow: [
+          PermissionFlagsBits.ViewChannel,
+          PermissionFlagsBits.Connect,
+          PermissionFlagsBits.ReadMessageHistory,
+          PermissionFlagsBits.SendMessages,
+          PermissionFlagsBits.AttachFiles,
+          PermissionFlagsBits.EmbedLinks,
+          PermissionFlagsBits.AddReactions
+        ],
+        deny: [PermissionFlagsBits.Speak]
       },
       {
         id: roleStaff.id,

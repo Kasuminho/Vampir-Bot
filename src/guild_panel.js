@@ -7,17 +7,7 @@ const {
   PermissionFlagsBits
 } = require('discord.js');
 const { getGuilds, saveGuilds, getServerConfig } = require('./data_manager');
-
-function parseHexColor(colorStr) {
-  if (!colorStr) return Colors.Purple;
-  try {
-    const cleanHex = colorStr.replace('#', '').trim();
-    const parsed = parseInt(cleanHex, 16);
-    return isNaN(parsed) ? Colors.Purple : parsed;
-  } catch {
-    return Colors.Purple;
-  }
-}
+const { parseHexColor } = require('./utils/permissions');
 
 /**
  * Constrói o Embed e as Linhas de Ação para o Painel de Gestão da Guilda
